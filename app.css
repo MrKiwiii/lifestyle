@@ -1,12 +1,12 @@
-/* Lifestyle by M., version « Sable » (choisie le 22/12/2026) : fond blanc, UNE couleur (le sable) et une encre brun foncé, tout en formes rondes. Pas de bleu.
+/* Lifestyle by M., version « Vitrine » (choisie le 23/12/2026) : fond blanc, gris très clair et encre presque noire, dans l'esprit d'Apple, tout en formes rondes. Pas de bleu.
    Le vert ne sert qu'à dire « en stock » ou « à toi ». Aucun texte sous 15 px.
    Téléphone : le menu (Rayons, Chercher, Ma liste, Plus) flotte en bas. Ordinateur : il est en haut.
    Toujours clair, même si l'appareil est en mode sombre. */
 :root {
-  --ton: #E4D6BE; --fond: #FFFFFF; --carte: #F9F5ED; --doux: #F2EBDE; --second: #E9DFCD; --encre: #2B2620; --texte2: #4C443A; --gris: #665C4F; --trait: #E2D7C5; --filet: #E9E0D1; --pointille: #C3B49C;
-  --plein: #2F2A24; --sur-plein: #FFFFFF; --sable: #6B5230; --sur-sable: #FFFFFF; --sable-t: #6B5230; --lien: #2B2620; --ocre: #4C443A;
+  --ton: #F5F5F7; --fond: #FFFFFF; --carte: #F5F5F7; --doux: #F5F5F7; --second: #E8E8ED; --encre: #1D1D1F; --texte2: #424245; --gris: #6E6E73; --trait: #D2D2D7; --filet: #E5E5EA; --pointille: #C7C7CC;
+  --plein: #1D1D1F; --sur-plein: #FFFFFF; --sable: #1D1D1F; --sur-sable: #FFFFFF; --sable-t: #1D1D1F; --lien: #86868B; --ocre: #424245;
   --vert: #1C7148; --vert-f: #DDF1E6;
-  --police: 'Figtree', 'Segoe UI', system-ui, sans-serif; --titres: 'Outfit', 'Figtree', 'Segoe UI', sans-serif; --gout: 18px; --r: 26px; --rp: 20px;
+  --police: -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', sans-serif; --titres: var(--police); --gout: 20px; --r: 24px; --rp: 18px;
   color-scheme: light;
 }
 
@@ -439,7 +439,7 @@ p.co { color: var(--texte2); }
 .entete .des { width: 104px; height: 104px; }
 .acts + .rangs, .note + .rangs { margin-top: 18px; } .lede + .carte { margin-top: 16px; }
 .mod .age { color: var(--gris); }
-select.champ { appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 7l5 5 5-5' fill='none' stroke='%236B5230' stroke-width='1.8'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 18px !important; }
+select.champ { appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 7l5 5 5-5' fill='none' stroke='%231D1D1F' stroke-width='1.8'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 18px !important; }
 .mod { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 18px 6px; background: var(--carte); }
 .niv { color: var(--sable-t); font-weight: 600; }
 /* un modèle en une ligne, à ouvrir */
@@ -461,7 +461,7 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
 .rc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .rc .champ { flex: 1 1 130px; width: auto; max-width: 320px; }
 .chip.ok { padding-right: 10px; } .chip.ok .ic { width: 16px; height: 16px; color: var(--gris); }
 #reglages { width: min(520px, 100%); max-width: none; max-height: 92vh; margin: auto auto 0; padding: 20px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); border: 0; border-top: 2px solid var(--sable); background: var(--carte); color: var(--encre); overflow-y: auto; }
-#reglages::backdrop { background: rgba(43, 38, 32, .45); }
+#reglages::backdrop { background: rgba(0, 0, 0, .45); }
 #reglages h2 { font-size: 26px; } #reglages .bt { width: 100%; margin: 6px 0 14px; } #reglages .champ { background: var(--doux); }
 .rts { padding-block: 6px; } .rts .champ { background: var(--doux); }
 /* fiche d'un modèle : le nom du modèle est le titre, la sorte est au-dessus */
@@ -493,14 +493,6 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
 .suivant { background: var(--plein); color: var(--sur-plein); min-height: 58px; padding-inline: 26px; margin-top: 30px; }
 .une .champ, .carte .champ, #reglages .champ, .rts .champ, .bilan .champ { background-color: var(--fond) !important; }
 
-/* accueil : un grand panneau de couleur, avec des objets */
-.une { position: relative; overflow: hidden; margin: 8px 0 14px; padding: 24px 20px 20px; border-radius: 34px; background: var(--ton); }
-.une .titre { position: relative; z-index: 1; max-width: 5.3em; margin: 0 0 24px; font-size: 33px; color: var(--encre); }
-.une .cherche { position: relative; z-index: 1; margin: 0; }
-.une .des { position: absolute; }
-.une .des-veste { width: 176px; height: 176px; right: -8px; top: 0; transform: rotate(6deg); }
-.une .des-boots, .une .des-casquette { display: none; }
-
 /* les rayons : l'objet sur un aplat de couleur, le nom dessous, sans cadre */
 .rayons { gap: 20px 12px; }
 .rayons a { gap: 3px; padding: 0; background: none; }
@@ -527,7 +519,7 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
 /* le menu : une barre flottante */
 @media (max-width: 999px) {
   body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); }
-  body:not(.sans-compte) .rubriques { inset: auto 14px calc(env(safe-area-inset-bottom, 0px) + 12px); padding: 0 6px; border: 0; border-radius: 30px; background: var(--fond); box-shadow: 0 10px 30px rgba(43, 38, 32, .16); }
+  body:not(.sans-compte) .rubriques { inset: auto 14px calc(env(safe-area-inset-bottom, 0px) + 12px); padding: 0 6px; border: 0; border-radius: 30px; background: var(--fond); box-shadow: 0 10px 30px rgba(0, 0, 0, .16); }
   .rubriques a, .rubriques button { min-height: 70px; gap: 2px; }
 }
 .rubriques svg { box-sizing: border-box; width: 50px; height: 32px; padding: 4px 13px; border-radius: 16px; }
@@ -536,11 +528,6 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
 @media (min-width: 700px) {
   .rayons { gap: 26px 18px; }
   #reglages { border-radius: 32px; }
-  .une { min-height: 300px; padding: 40px 44px; }
-  .une .titre { max-width: 9em; margin-bottom: 28px; font-size: 50px; }
-  .une .cherche .champ { max-width: 440px; }
-  .une .des-veste { width: 250px; height: 250px; right: 20px; top: 18px; }
-  .une .des-boots { display: block; width: 170px; height: 170px; right: 210px; top: 140px; }
 }
 @media (min-width: 1000px) {
   .rubriques { gap: 8px; }
@@ -548,11 +535,6 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
   .rubriques svg { width: 34px; padding: 6px 7px; }
   .rubriques a[aria-current] { background: var(--ton); color: var(--encre); }
   .rubriques a[aria-current] svg { background: none; }
-  .une { min-height: 340px; display: flex; flex-direction: column; justify-content: center; }
-  .une .titre { font-size: 58px; }
-  .une .des-veste { width: 310px; height: 310px; right: 40px; top: 14px; }
-  .une .des-boots { width: 210px; height: 210px; right: 330px; top: 120px; }
-  .une .des-casquette { display: block; width: 150px; height: 150px; right: 300px; top: 4px; transform: rotate(-10deg); }
   .rayons .des { max-width: none; }
   .rayons b { font-size: 17px; }
   .pm { padding: 16px 16px 26px; } .pm .des { height: 360px; } .pm > *:not(.des) { margin-inline: 20px !important; }
@@ -605,3 +587,66 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
 .appel { display: flex; align-items: center; gap: 4px; margin-top: 34px; padding: 14px 14px 14px 22px; border-radius: var(--r); background: var(--ton); text-decoration: none; } .appel span { flex: 1; min-width: 0; } .appel b { display: block; font: 600 22px/1.2 var(--titres); letter-spacing: -.02em; } .appel small { display: block; margin-top: 3px; font-size: 16px; line-height: 1.35; color: var(--texte2); } .appel .des { width: 74px; height: 74px; } .appel + .suivant { margin-top: 14px; }
 @media (min-width: 1000px) { .looks { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px 18px; } .looks .tt { font-size: 18px; } .appel { max-width: 640px; padding-left: 28px; } .appel .des { width: 96px; height: 96px; } }
 @media (hover: hover) { .looks a:hover .tt, .appel:hover b { text-decoration: underline; text-underline-offset: 4px; } }
+
+/* ------------------------------------------------------------------ 23/12/2026 : « Vitrine », dans l'esprit d'une page produit Apple. Fond blanc, un grand objet, titres centrés, objets posés sans cadre, traits fins */
+body { letter-spacing: -.012em; -webkit-font-smoothing: antialiased; }
+.titre, .st, .gros, .pm h2, .carte h3, .tt, .mod h3, .prix, #reglages h2, .pn { letter-spacing: -.026em; }
+.haut h1 { font-size: 19px; letter-spacing: -.02em; }
+.titre { margin-inline: 0; font-size: clamp(38px, 10vw, 48px); line-height: 1.05; }
+#vue > .titre { text-align: center; } #vue > .titre + .lede { margin-inline: auto; text-align: center; } .lede, .dit { text-wrap: pretty; }
+.st { margin: 44px 0 16px; font-size: 26px; line-height: 1.14; }
+.tuile .tm { color: var(--gris); }
+.reglage { min-height: 48px; } .reglage b { color: var(--encre); font-weight: 600; }
+.des, .planche .des { background-color: transparent; }
+
+/* accueil : la phrase, l'objet, la recherche ; dès qu'on cherche, l'objet laisse la place aux résultats */
+.une { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--gout)) 18px; padding: 34px var(--gout) 30px; background: var(--doux); text-align: center; }
+.une .titre { margin: 0; font-size: clamp(36px, 11.8vw, 84px); line-height: 1.03; }
+.une .titre span { display: block; } .une .titre span, .duo2 span { color: var(--gris); }
+.une img { order: 1; display: block; width: 88%; max-width: 620px; height: auto; margin: 20px auto 24px; }
+.une .cherche { order: 2; margin: 0; } .cherche .champ { min-height: 52px; font-size: 17px; } .une .cherche .champ { background: var(--fond); }
+.une:has(.champ:not(:placeholder-shown)) { padding-block: 22px; } .une:has(.champ:not(:placeholder-shown)) img { display: none; } .une:has(.champ:not(:placeholder-shown)) .titre { margin-bottom: 18px; font-size: 30px; }
+.duo2 { text-align: center; } .duo2 span { display: block; }
+.rayons { gap: 26px 10px; } .rayons a .des { margin-bottom: 4px; background-color: transparent; background-size: 92%; } .rayons b { font-size: 16px; }
+
+/* un rayon */
+.grille.sortes { gap: 30px 14px; } .sortes .tuile { text-align: center; } .sortes .tuile .des { background-size: 82%; background-color: var(--doux); } .sortes .tuile .des + .tt { width: 100%; margin-bottom: 0; } .sortes .tuile .tb { justify-content: center; margin-top: 0; } .sortes .tm { font-size: 15px; letter-spacing: -.02em; }
+
+/* une sorte : la photo en grand, le nom dessous, puis les budgets entre deux traits */
+.entete { display: block; text-align: center; } .entete .des { width: 184px; height: 184px; margin: 0 auto 2px; background-color: transparent; background-size: contain; } .entete .titre { margin: 0 0 6px; } .entete + .lede { margin-inline: auto; text-align: center; }
+.styles { gap: 10px; max-width: 340px; margin-inline: auto; padding: 0; background: none; } .styles a { min-height: 44px; font-size: 17px; box-shadow: inset 0 0 0 1px var(--lien); } .styles a[aria-current] { box-shadow: none; }
+.dit { font-size: 15px; letter-spacing: -.02em; text-align: center; }
+.budget .st { margin: 0 0 12px; font-size: 22px; }
+.bloc { padding: 0; border-block: 1px solid var(--trait); border-radius: 0; background: none; }
+
+/* le menu : posé en bas de l'écran, comme dans une app */
+@media (max-width: 999px) {
+  body:not(.sans-compte) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+  body:not(.sans-compte) .rubriques { inset: auto 0 0; padding: 2px max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(6px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--trait); border-radius: 0; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); box-shadow: none; }
+  .rubriques a[aria-current] svg { background: none; stroke-width: 2.3; }
+}
+@media (max-width: 359px) { :root { --gout: 16px; } .rayons { gap: 24px 6px; } .rayons b { font-size: 15px; letter-spacing: -.03em; hyphens: manual; } }
+@media (min-width: 700px) { .une { min-height: 0; } .une .cherche .champ { width: 460px; max-width: 100%; } .styles { max-width: 340px; } }
+@media (min-width: 1000px) {
+  .large { max-width: 1160px; }
+  html:not(:has(body.sans-compte)) { scroll-padding-top: 74px; }
+  .haut { padding-block: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); } .haut .large { min-height: 54px; } main { padding-top: 0; }
+  .rubriques { gap: 4px; } .rubriques svg { display: none; } .rubriques a, .rubriques button { min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--texte2); } .rubriques a[aria-current] { background: none; }
+  .titre { font-size: 56px; } #vue > .titre { margin-top: 26px; } .st { margin: 64px 0 22px; font-size: 32px; } .duo2 { margin: 84px 0 30px; font-size: 40px; }
+  .une { margin-inline: calc(50% - 50vw); padding: 64px 0 56px; } .une .titre { font-size: 84px; } .une img { margin-block: 26px 32px; } #zone-q > .reglage, .entete ~ .reglage, #vue > .titre + .reglage { margin-inline: auto; }
+  .rayons { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 20px; } .rayons a { width: 160px; } .rayons a:nth-child(n):nth-child(n):nth-child(n) .des { width: 150px; margin-inline: auto; aspect-ratio: 1; background-size: contain !important; } .rayons b { font-size: 19px; }
+  .entete .des { width: 300px; height: 300px; } .entete .titre { font-size: 72px; }
+  .budget .st { flex-direction: column; gap: 2px; margin: 0 0 14px; font-size: 26px; } .appel, .suivant { margin-inline: auto; } .suivant { max-width: 640px; }
+}
+@media (hover: hover) { .styles a:not([aria-current]):hover { background: var(--doux); } .rayons a:hover .des { background-size: 97%; } }
+
+/* un bouton posé sur une carte grise est blanc, sinon on ne le voit pas */
+.carte:not(.pm):not(.bloc) .bt:not(.plein):not(.sable):not(.nu), .bilan .cb, .carte:not(.pm):not(.bloc) .chip:not([aria-pressed="true"]):not([aria-current]) { background-color: var(--fond); }
+#vue > .titre:not(:has(+ .lede)) { margin-bottom: 20px; }
+.une { margin-top: 0; } body.sans-compte:has(.une) main { padding-top: 0; }
+.total .cb { background-color: var(--fond); } .pm .champ { background-color: var(--doux) !important; }
+.tuile .tb { flex-direction: column; justify-content: flex-end; align-items: flex-start; } .sortes .tuile .tb { align-items: center; }
+@media (min-width: 1000px) { .looks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 20px; } }
+@media (max-width: 359px) { .styles .chip { padding-inline: 8px; letter-spacing: -.03em; } }
+html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil compte la barre de défilement dans sa largeur */
+@media (min-width: 1000px) { .une img { width: auto; max-width: min(620px, 88%); max-height: max(200px, calc(100vh - 480px)); } } /* la recherche reste visible sur un portable peu haut */

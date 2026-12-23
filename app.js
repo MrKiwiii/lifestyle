@@ -388,7 +388,7 @@ const tuile = (o) => '<a class="tuile' + (o.cl ? ' ' + o.cl : '') + '"' + (o.id 
   (o.m ? '<span class="' + (o.c ? 'grand' : '') + (o.s ? ' cede' : '') + '">' + (o.k || o.q || o.r ? '<span class="mq">' + (o.q || '') + T(o.k || '') + (o.r || '') + '</span>' : '') + T(o.m) + '</span>' : '') +
   (o.c ? '<span class="petit' + (o.s ? ' cede' : '') + '">' + (o.q || '') + T(o.c) + (o.r || '') + '</span>' : '') + (o.s ? '<span class="ts' + (o.s === SOUS || o.s.endsWith(STOCK) ? ' bon' : '') + '">' + T(o.s) + '</span>' : '') + '</span>' +
   (o.d ? '<span class="td">' + (o.dx || '') + T(o.d) + '</span>' : '') + '</span></a>';
-// l'image de la sorte de pièce, une photo passée au crayon de couleur (img/<sorte>.webp, à côté de app.js) : en image de fond, chargée seulement par les vues qui la montrent ; décorative, donc muette
+// l'image de la sorte de pièce, une photo détourée, avec une ombre légère (img/<sorte>.webp, à côté de app.js) : en image de fond, chargée seulement par les vues qui la montrent ; décorative, donc muette
 const IMG = (document.currentScript?.getAttribute('src') || '').replace(/[^/]*$/, '') + 'img/';
 document.head.appendChild(document.createElement('style')).textContent = C.besoins.map(b => '.des-' + b.id + '{background-image:url("' + IMG + b.id + '.webp")}').join('');
 const dessin = (b) => '<i class="des des-' + b + '" aria-hidden="true"></i>';
@@ -523,7 +523,8 @@ function taillesHTML() {
     TROIS.map(([g, n]) => '<label for="ac-' + g + '">' + n + choixMenu('ac-' + g, 'data-trois="' + g + '"', 'Choisir', GTAILLES.find(x => x[0] === g)[3].map(x => [x, nomTaille(g, x)]), miennes(g)[0]) + '</label>').join('') +
     '</div><p class="ok"><button type="button" class="bt plein" id="ac-ok" data-act="passer">Voir ce qui me va</button><button type="button" class="lien" id="ac-passer" data-act="passer">Passer</button></p></section>';
 }
-const accueilHTML = () => alertesHTML() + bandeauHTML() + taillesHTML() + RAYONS.map(g => '<h3 class="st">' + T(g.t) + '</h3><div class="rayons">' + g.L.map(x => '<a id="ra-' + x.id + '" href="#rayon-' + x.id + '">' + dessin(x.s[0]) + '<b>' + T(x.n) + '</b>' + (enStock(x.s) ? '<small>' + enStock(x.s) + ' à ta taille</small>' : '') + '</a>').join('') + '</div>').join('') +
+const SUITE = { 'S\'habiller': 'De la tête aux pieds.', 'Prendre soin de soi': 'Visage, corps et barbe.', 'Au quotidien': 'Les objets qui servent.' };
+const accueilHTML = () => alertesHTML() + bandeauHTML() + taillesHTML() + RAYONS.map(g => '<h3 class="st duo2">' + T(g.t) + '. <span>' + T(SUITE[g.t]) + '</span></h3><div class="rayons">' + g.L.map(x => '<a id="ra-' + x.id + '" href="#rayon-' + x.id + '">' + dessin(x.s[0]) + '<b>' + T(x.n) + '</b>' + (enStock(x.s) ? '<small>' + enStock(x.s) + ' à ta taille</small>' : '') + '</a>').join('') + '</div>').join('') +
   '<a class="appel" id="ac-insp" href="#inspirations"><span><b>Inspirations</b><small>' + T(C.looks.length + ' looks de films, de séries et de la rue') + '</small></span>' + ['gilet', 'boots'].map(dessin).join('') + '</a>' +
   '<a class="suivant" href="#pieces"><span>' + T('Toutes les pièces, par prix ou en promo') + '</span>' + DROITE + '</a>';
 // la ligne de réglages : le budget, et les tailles qui comptent pour les sortes montrées
@@ -883,7 +884,7 @@ function resultatsHTML() {
     }).join('');
 }
 function vueRecherche() {
-  return '<section class="une"><h2 class="titre"><span class="nb">' + T('Qu\'est-ce') + '</span> ' + T('que tu cherches ?') + '</h2><label class="cherche"><span class="sr">Chercher partout</span><input class="champ" type="search" id="q-tout" placeholder="' + T('Boots, Levi\'s, parfum…') + '" value="' + esc(Q.q) + '" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>' + ['veste', 'boots', 'casquette'].map(dessin).join('') + '</section><div id="zone-q">' + resultatsHTML() + '</div>';
+  return '<section class="une"><h2 class="titre">' + T('La bonne pièce.') + ' <span>' + T('Au bon prix.') + '</span></h2><label class="cherche"><span class="sr">Chercher partout</span><input class="champ" type="search" id="q-tout" placeholder="' + T('Boots, Levi\'s, parfum…') + '" value="' + esc(Q.q) + '" autocomplete="off" spellcheck="false" enterkeyhint="search"></label><img src="' + IMG + 'grand-boots.webp" alt="" width="891" height="537"></section><div id="zone-q">' + resultatsHTML() + '</div>';
 }
 function majRecherche(q) {
   Q.q = q; Q.type = ''; Q.tout = {};
@@ -1185,7 +1186,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.cle) { if (d.open) ouverts.add(d.dataset.cle); else ouverts.delete(d.dataset.cle); } }, true);
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.id === 'q-tout') majRecherche(el.value);
+  if (el.id === 'q-tout') { majRecherche(el.value); if (el.getBoundingClientRect().top < 130) window.scrollTo(0, 0); } // la photo se retire quand on tape : le champ ne doit pas sortir de l'écran
   else if (el.id === 'q-pieces') { F.q = el.value.slice(0, 60); $('#compte').innerHTML = comptePieces(); $('#gp').innerHTML = grillePieces(); }
   else if (el.id === 'budget') { changer({ budget: el.value.trim() ? nombre(el.value) : null }, true); majBilan(); }
   else if (el.dataset.mesure && el.tagName === 'INPUT') { changer({ mesures: { [el.dataset.mesure]: el.value.trim().slice(0, 12) } }, true); $('#conseils').innerHTML = conseilsHTML(); }
@@ -1231,10 +1232,10 @@ async function bureau() {
   if (!d) return;
   if (d.app && d.app.dock) {
     try {
-      await document.fonts.load('700 120px "Figtree"', 'WA');
+      await document.fonts.load('700 120px "Inter"', 'WA');
       const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
       x.fillStyle = '#EBE5D8'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#201E1A';
-      x.font = '700 124px "Figtree", sans-serif'; x.textAlign = 'center'; x.fillText('WA', 128, 172);
+      x.font = '700 124px "Inter", sans-serif'; x.textAlign = 'center'; x.fillText('WA', 128, 172);
       await d.app.dock.setIcon(c.toDataURL('image/png'));
     } catch (e) { /* icône par défaut */ }
   }
