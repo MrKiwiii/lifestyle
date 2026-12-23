@@ -510,7 +510,7 @@ const aVoir = (b) => idsDe(b).map(piece).filter(p => (!ETAT.niveau || p.t === ET
 const enStock = (S) => somme(S, b => aVoir(b).filter(p => verdict(p).k === 'ok').length);
 function tuileSorte(b) {
   const L = aVoir(b), e = etatDe(b), n = enStock([b]);
-  return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b, h: '#piece-' + b, t: BESOIN[b].n, ic: dessin(b), m: L.length ? 'dès ' + eur(Math.min(...L.map(prixDuJour))) + (L.some(promoActive) ? ', en promo' : '') : 'rien avec tes réglages', s: n ? n + ' ' + STOCK : '', d: e ? etatTxt(e) : '' });
+  return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b, h: hSorte(b, enMob), t: BESOIN[b].n, ic: dessin(b), m: L.length ? 'dès ' + eur(Math.min(...L.map(prixDuJour))) + (L.some(promoActive) ? ', en promo' : '') : 'rien avec tes réglages', s: n ? n + ' ' + STOCK : '', d: e ? etatTxt(e) : '' });
 }
 // les tailles dès la première visite : trois menus, une seule fois, et on peut passer. PASSE est gardé sur l'appareil ; SAISIE : la personne est en train de choisir.
 const CLE_PASSE = 'west-american-tailles', TROIS = [['haut', 'Haut'], ['w', 'Pantalon'], ['pied', 'Pointure']];
@@ -539,10 +539,13 @@ function vueRayon(r) {
   return retourHTML({ h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">' + T(x.n) + '</h2>' + reglageHTML(x.s) + '<div class="grille sortes">' + x.s.map(tuileSorte).join('') + '</div>';
 }
 
-/* ------------------------------------------------------------------ une sorte de pièce : un modèle conseillé, un par autre budget, puis le reste */
-const VOIR = { tous: false, mob: false, duel: false };
+/* ------------------------------------------------------------------ une sorte de pièce : un modèle conseillé, puis chaque budget avec son modèle en tête et les autres repliés */
+const VOIR = { duel: false };
 const defiler = (el) => el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-// deux styles par sorte d'habit : MobLand (st, liste MOBLAND de pieces.js) a son bloc, et le conseil, les 3 budgets et la comparaison restent en Americana
+// une sorte d'habit a deux pages : Americana (#piece-boots) et MobLand (#piece-boots-mobland ; st, liste MOBLAND de pieces.js). Le conseil et la comparaison n'existent qu'en Americana
+let enMob = false; // le dernier style regardé : le vêtement suivant s'ouvre dans le même
+const aMob = (b) => idsDe(b).some(id => BASE[id].st);
+const hSorte = (b, st) => '#piece-' + b + (st && aMob(b) ? '-mobland' : '');
 const duStyle = (b, st) => idsDe(b).map(piece).filter(p => (p.st || '') === st);
 const parBudget = (b, t, st) => duStyle(b, st || '').filter(q => q.t === t);
 const teteBudget = (b, t, st) => { const L = parBudget(b, t, st); return L.find(conseil) || L.find(q => !souciDe(q)) || L[0]; };
@@ -573,31 +576,35 @@ function premierHTML(p) {
     notesHTML(p) + (verdict(p).k === 'sans' ? '' : verdictHTML(p)) + (conseil(p) ? '<p class="co">' + T(conseil(p)) + '.</p>' : '') + perteHTML(p) + voirHTML(p) +
     '<details class="plus" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary>' + T('Plus de détails') + BAS + '</summary><div>' + (p.d ? '<p>' + avecMots(T(p.d)) + '</p>' : '') + versFiche(p) + '</div></details></article>';
 }
-function ligneModele(p) {
-  const e = etatP(p.id), x = promoActive(p), v = vdUtile(p), g = gardee(p.id), cle = 'm-' + p.id;
-  return '<details class="mod ligne" id="m-' + p.id + '" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary><span><span class="niv">' + T(niveauDe(p) + (e ? ', ' + etatTxt(e) : g ? ', dans ta liste' : '')) + '</span><b>' + T(p.n) + '</b>' + (v ? '<span class="vd ' + v.k + '">' + T(v.x) + '</span>' : '') + '</span>' +
+function ligneModele(p, tete) {
+  const e = etatP(p.id), x = promoActive(p), v = vdUtile(p), g = gardee(p.id), cle = 'm-' + p.id, i = p.n.indexOf(', '), dit = [tete && conseil(p) ? 'mon choix' : '', e ? etatTxt(e) : g ? 'dans ta liste' : ''].filter(Boolean).join(', ');
+  return '<details class="mod ligne" id="m-' + p.id + '" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary><span>' + (dit ? '<span class="niv">' + T(maj(dit)) + '</span>' : '') + '<b>' + T(i > 0 ? p.n.slice(0, i) : p.n) + '</b>' + (i > 0 ? '<span class="nd">' + T(maj(p.n.slice(i + 2))) + '</span>' : '') + (v ? '<span class="vd ' + v.k + '">' + T(v.x) + '</span>' : '') + '</span>' +
     '<span class="lp">' + esc(prixTxt(p)) + (x ? '<small>' + T('promo ' + eur(x.p)) + '</small>' : '') + '</span>' + BAS + '</summary><div><p class="pd">' + T('Chez ' + boutique(p.s).n) + '</p>' + notesHTML(p) + (conseil(p) ? '<p class="co">' + T(conseil(p)) + '.</p>' : '') + (p.d ? '<p>' + avecMots(T(p.d)) + '</p>' : '') + perteHTML(p) +
     '<div class="duo">' + voirHTML(p, true) + '<button type="button" class="bt" id="co-' + p.id + '" data-act="coeur" data-id="' + p.id + '" aria-pressed="' + g + '">' + (g ? COCHE + 'Dans ma liste' : COEUR + 'Garder') + '<span class="sr">' + T(' : ' + p.n) + '</span></button></div>' + versFiche(p) + '</div></details>';
 }
 const DUEL = [['Prix', prixTxt], ['Modèle', p => p.n], ['Pourquoi lui', p => conseil(p) || p.d], ['Ce que tu perds', p => p.perte || (p.t === 'r' ? 'Rien : c\'est la référence.' : 'Rien de noté.')]];
-function moblandHTML(b, k) {
-  // comme en Americana : un modèle par budget, puis les autres sur un bouton ; avec un budget choisi, tous ceux de ce budget
-  const L = duStyle(b, 'mob').filter(p => !k || p.t === k), un = k ? L : ['r', 'm', 'p'].map(t => teteBudget(b, t, 'mob')).filter(Boolean), reste = L.filter(p => !un.includes(p)), caches = VOIR.mob ? 0 : reste.length;
-  return '<section class="style" aria-labelledby="st-mobland"><h3 class="st" id="st-mobland">MobLand<small>' + T('Sobre, sans marque voyante, esprit campagne anglaise') + '</small></h3>' +
-    (L.length ? un.concat(caches ? [] : reste).map(ligneModele).join('') : '<p class="vide">' + T('Rien en MobLand dans ce budget pour l\'instant.') + '</p>') +
-    (caches ? '<button type="button" class="bt doux" id="b-mob" data-act="voir" data-k="mob">' + T(caches > 1 ? 'Voir les ' + caches + ' autres MobLand' : 'Voir l\'autre MobLand') + '</button>' : '') +
-    '<p class="note">' + T('L\'esprit de la série, pas les pièces exactes des acteurs. ') + '<a href="' + hrefRub('27') + '">' + T('Le style MobLand dans le guide') + '</a></p></section>';
+const fourchette = (L) => pl(L.length, 'modèle', 'modèles') + ', ' + entre(Math.min(...L.map(p => p.p)), Math.max(...L.map(p => p.p)));
+// un budget : son modèle en tête (sauf s'il est déjà conseillé plus haut), puis les autres repliés, du moins cher au plus cher
+function budgetHTML(b, t, st, P) {
+  const L = parBudget(b, t, st), un = P && P.t === t ? P : teteBudget(b, t, st), reste = L.filter(p => p !== un).sort((x, y) => x.p - y.p), cle = 't-' + b + '-' + (st || 'us') + '-' + t, lignes = reste.map(p => ligneModele(p)).join('');
+  if (!un || (un === P && !reste.length)) return '';
+  return '<section class="budget"><h3 class="st">' + T(t === 'r' && L.length > 1 ? 'Haut de gamme' : NIVEAU[t]) + '<small>' + T(fourchette(L)) + '</small></h3><div class="bloc">' + (un === P ? '' : ligneModele(un, true)) +
+    (ETAT.niveau || reste.length < 3 ? lignes : '<details class="tiroir" id="' + cle + '" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary>' + T('Les ' + reste.length + ' autres') + BAS + '</summary>' + lignes + '</details>') + '</div></section>';
+}
+function stylesHTML(b, st) {
+  return '<nav class="styles" aria-label="Choisir le style">' + [['', 'Americana'], ['mob', 'MobLand']].map(([k, n]) => '<a id="b-' + n.toLowerCase() + '" href="' + hSorte(b, k) + '"' + (k === st ? ' aria-current="page"' : '') + '>' + n + '</a>').join('') + '</nav>' +
+    '<p class="dit">' + T((st ? 'Sobre, sans marque voyante, esprit campagne anglaise' : 'Workwear et western') + '. ' + fourchette(duStyle(b, st)) + '.') + '</p>';
 }
 function vueSorte(r) {
-  const b = r.id, x = BESOIN[b], k = ETAT.niveau, P = reponse(b), tous = idsDe(b).map(piece).filter(p => !k || p.t === k), deux = duStyle(b, 'mob').length > 0, un = ['r', 'm', 'p'].filter(t => !k || t === k).map(t => P && P.t === t ? P : teteBudget(b, t));
-  const reste = tous.filter(p => !p.st && !un.includes(p)), caches = k || VOIR.tous ? 0 : reste.length, vus = un.filter(p => p !== P).concat(caches ? [] : reste), prix = tous.map(p => p.p);
-  return retourHTML(RETOURS.sorte || { h: '#rayon-' + rayonDe(b).id, t: rayonDe(b).n }) + '<div class="entete">' + dessin(b) + '<div><h2 class="titre">' + T(x.n) + '</h2><p>' + T(pl(tous.length, 'modèle', 'modèles') + ', ' + entre(Math.min(...prix), Math.max(...prix))) + '</p></div></div>' + (x.aide ? '<p class="lede">' + T(x.aide) + '</p>' : '') + reglageHTML([b]) +
-    (deux ? '<div class="chips styles" role="group" aria-label="Aller à un style">' + [['americana', 'Americana'], ['mobland', 'MobLand']].map(([k, n]) => '<button type="button" class="chip" id="b-' + k + '" data-act="style" data-k="' + k + '">' + n + '</button>').join('') + '</div><h3 class="st style" id="st-americana">Americana<small>' + T('Workwear et western') + '</small></h3>' : '') +
-    (VOIR.duel && !k ? '<div class="duel" id="duel">' + DUEL.map(([t, f]) => '<section><h3>' + T(t) + '</h3>' + un.map(p => '<p><span>' + T(NIVEAU[p.t]) + '</span> ' + T(f(p)) + '</p>').join('') + '</section>').join('') + '</div>'
-      : '<div class="modeles" id="modeles"><div>' + relaisHTML(b, P) + (P ? premierHTML(P) : '<p class="vide" id="aucun">' + T('Aucun modèle' + (deux ? ' Americana' : '') + ' disponible avec tes réglages pour l\'instant. Je préfère te le dire plutôt que te conseiller une mauvaise taille.' + (duStyle(b, 'mob').some(p => (!k || p.t === k) && surete(p) < 2) ? ' Regarde aussi MobLand, plus bas.' : '')) + '</p>') + '</div>' +
-        (vus.length ? '<section><h3 class="st">' + T(!P ? 'Les modèles' : k ? 'Les autres modèles' : 'Un autre budget ?') + '</h3>' + vus.map(ligneModele).join('') + (caches ? '<button type="button" class="bt doux" id="b-tous" data-act="voir" data-k="tous">' + T(caches > 1 ? 'Voir les ' + caches + ' autres modèles' : 'Voir l\'autre modèle') + '</button>' : '') + '</section>' : '') + '</div>') +
-    (k ? '' : '<div class="acts"><button type="button" class="bt doux" id="b-duel" data-act="voir" data-k="duel">' + T(VOIR.duel ? 'Revenir aux modèles' : 'Comparer les 3 budgets') + '</button></div>') +
-    (deux ? moblandHTML(b, k) : '') +
+  const b = r.id, x = BESOIN[b], k = ETAT.niveau, deux = aMob(b), st = r.st || '', P = st ? null : reponse(b), budgets = ['p', 'm', 'r'].filter(t => !k || t === k), autre = duStyle(b, st ? '' : 'mob').some(p => (!k || p.t === k) && surete(p) < 2);
+  if (deux) enMob = !!st;
+  const conseille = st ? '' : relaisHTML(b, P) + (P ? premierHTML(P) : '<p class="vide" id="aucun">' + T('Aucun modèle' + (deux ? ' Americana' : '') + ' disponible avec tes réglages pour l\'instant. Je préfère te le dire plutôt que te conseiller une mauvaise taille.') + (deux && autre ? ' <a href="' + hSorte(b, 'mob') + '">' + T('Regarde aussi MobLand') + '</a>' : '') + '</p>');
+  return retourHTML(RETOURS.sorte || { h: '#rayon-' + rayonDe(b).id, t: rayonDe(b).n }) + '<div class="entete">' + dessin(b) + '<div><h2 class="titre">' + T(x.n) + '</h2><p>' + T(fourchette(idsDe(b).map(piece).filter(p => !k || p.t === k))) + '</p></div></div>' + (x.aide ? '<p class="lede">' + T(x.aide) + '</p>' : '') +
+    (deux ? stylesHTML(b, st) : '') + reglageHTML([b]) +
+    (VOIR.duel && !k && !st ? '<div class="duel" id="duel">' + DUEL.map(([t, f]) => '<section><h3>' + T(t) + '</h3>' + ['r', 'm', 'p'].map(q => P && P.t === q ? P : teteBudget(b, q)).map(p => '<p><span>' + T(NIVEAU[p.t]) + '</span> ' + T(f(p)) + '</p>').join('') + '</section>').join('') + '</div>'
+      : '<div class="modeles' + (st ? ' mob' : '') + '" id="modeles">' + (conseille ? '<div>' + conseille + '</div>' : '') + '<div class="budgets">' + budgets.map(t => budgetHTML(b, t, st, P)).join('') + '</div></div>') +
+    (k || st ? '' : '<div class="acts"><button type="button" class="bt doux" id="b-duel" data-act="voir" data-k="duel">' + T(VOIR.duel ? 'Revenir aux modèles' : 'Comparer les 3 budgets') + '</button></div>') +
+    (st ? '<p class="note">' + T('L\'esprit de la série, pas les pièces exactes des acteurs. ') + '<a href="' + hrefRub('27') + '">' + T('Le style MobLand dans le guide') + '</a></p>' : '') +
     (x.acc ? '<p class="note">' + T('Va avec : ') + x.acc.filter(t => TENUE[t]).map(t => '<a href="#' + t + '">' + T(TENUE[t].t) + '</a>').join(', ') + '.</p>' : '') +
     (G.dePiece[b] ? '<div class="rangs">' + rang(hrefRub(G.dePiece[b]), 'Dans le guide : ' + G.titres[G.dePiece[b]], 'Les marques, les alternatives, les prix') + '</div>' : '');
 }
@@ -623,16 +630,16 @@ function agePrix(p) {
   return !j ? '<p class="age">' + T('Prix indicatif : vérifie-le sur le site.') + '</p>' : joursDepuis(j) > VIEUX ? '<p class="age">' + T('Prix du ' + jj(j) + ', à revérifier sur le site.') + '</p>' : '';
 }
 function vuePiece(r) {
-  const b = r.id, p = piece(b + '-' + r.c), e = etatP(p.id), n = BESOIN[b].n, autres = CHOIX[b].length - 1, g = gardee(p.id);
+  const b = r.id, p = piece(b + '-' + r.c), e = etatP(p.id), n = BESOIN[b].n, autres = duStyle(b, p.st || '').length - 1, g = gardee(p.id);
   const bouton = (k, txt) => '<button type="button" class="bt" id="e-' + k + '" data-act="etat" data-id="' + p.id + '" data-e="' + k + '" aria-pressed="' + (e === k) + '">' + (e === k ? COCHE : '') + T(txt) + '</button>';
-  return retourHTML(RETOURS.piece || { h: '#piece-' + b, t: n }) + '<div class="piece"><section class="carte pm">' + dessin(b) + '<p class="illu">' + T('Image d\'illustration') + '</p><h2 class="' + (n.length <= 8 ? 'g1' : n.length <= 15 ? 'g2' : 'g3') + '">' + T(n) + '</h2><p class="niv">' + T(niveauDe(p)) + '</p>' +
+  return retourHTML(RETOURS.piece || { h: hSorte(b, p.st), t: n }) + '<div class="piece"><section class="carte pm">' + dessin(b) + '<p class="illu">' + T('Image d\'illustration') + '</p><h2 class="' + (n.length <= 8 ? 'g1' : n.length <= 15 ? 'g2' : 'g3') + '">' + T(n) + '</h2><p class="niv">' + T(niveauDe(p)) + '</p>' +
       '<div class="pl"><p class="pn" id="pn">' + T(p.n) + '</p><p class="pp" id="pp">' + esc(prixTxt(p)) + '</p></div>' +
       agePrix(p) + (p.lot > 1 ? '<p class="pd">' + T(lotTxt(p)) + '</p>' : '') + promoHTML(p) + '<div id="sous-zone">' + sousTonPrix(p) + '</div>' + verdictHTML(p, 'vd') + (conseil(p) ? '<p class="co"><i>Mon conseil</i> ' + T(conseil(p)) + '.</p>' : '') + (p.d ? '<p class="pd">' + avecMots(T(p.d)) + '</p>' : '') + perteHTML(p) +
       // l'adresse à copier : certains ordinateurs refusent d'ouvrir un site depuis Claude (03/12/2026, liens des livres)
       voirHTML(p) + (sur(p.u) ? '<button type="button" class="lien" id="b-copier" data-act="lienboutique" data-u="' + esc(p.u) + '">' + T('Copier l\'adresse de la boutique') + '</button>' : '') +
       '<button type="button" class="bt" id="co-' + p.id + '" data-act="coeur" data-id="' + p.id + '" aria-pressed="' + g + '">' + (g ? COCHE + 'Dans ma liste' : COEUR + 'Garder dans ma liste') + '</button><div class="duo">' + bouton('ai', 'Je l\'ai déjà') + bouton('achete', 'Acheté') + '</div>' +
       detailsHTML(p) + suiviHTML(p) + '</section>' +
-    '<section class="autres">' + rang('#piece-' + b, autres > 1 ? 'Voir les ' + autres + ' autres modèles' : 'Voir l\'autre modèle', 'Et comparer les 3 budgets') + (G.dePiece[b] ? rang(hrefRub(G.dePiece[b]), 'Dans le guide : ' + G.titres[G.dePiece[b]], 'Les marques, les alternatives, les prix') : '') + '</section></div>';
+    '<section class="autres">' + rang(hSorte(b, p.st), 'Voir les ' + autres + ' autres modèles' + (p.st ? ' MobLand' : ''), p.st ? 'Rangés par budget' : 'Et comparer les 3 budgets') + (G.dePiece[b] ? rang(hrefRub(G.dePiece[b]), 'Dans le guide : ' + G.titres[G.dePiece[b]], 'Les marques, les alternatives, les prix') : '') + '</section></div>';
 }
 
 /* ------------------------------------------------------------------ rubrique : pièces */
@@ -653,7 +660,7 @@ const filtrees = () => {
 };
 const besoinsFiltres = () => C.besoins.filter(b => danstheme(b.id));
 function grillePieces() {
-  if (!filtreP()) return '<div class="grille">' + besoinsFiltres().map(b => { const P = CHOIX[b.id].map(c => piece(b.id + '-' + c).p), e = etatDe(b.id); return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b.id, h: '#piece-' + b.id, t: b.n, ic: dessin(b.id), m: entre(Math.min(...P), Math.max(...P)), d: e ? etatTxt(e) : P.length > 3 ? P.length + ' choix' : '' }); }).join('') + '</div>';
+  if (!filtreP()) return '<div class="grille">' + besoinsFiltres().map(b => { const P = CHOIX[b.id].map(c => piece(b.id + '-' + c).p), e = etatDe(b.id); return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b.id, h: hSorte(b.id, enMob), t: b.n, ic: dessin(b.id), m: entre(Math.min(...P), Math.max(...P)), d: e ? etatTxt(e) : P.length > 3 ? P.length + ' choix' : '' }); }).join('') + '</div>';
   const L = filtrees();
   return L.length ? '<div class="grille">' + L.map(p => tuile(Object.assign({ id: 'f-' + p.id, h: '#piece-' + p.b + '-' + p.c, t: p.n, m: BESOIN[p.b].n, s: mentionDe(p) }, prixTuile(p)))).join('') + '</div>' : '<p class="vide">' + T(motsP().length ? 'Aucune pièce pour « ' + F.q.trim() + ' » avec ces filtres. Essaie un mot plus court, ou choisis « Tout ».' : 'Aucune pièce avec ces filtres. Retire « Dans ma taille » ou change de famille.') + '</p>';
 }
@@ -1004,8 +1011,8 @@ const VUES = { rayon: vueRayon, sorte: vueSorte, plus: vuePlus, tenues: vueTenue
 function route() {
   let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse illisible */ }
   if (TENUE[h]) return { vue: 'tenues', id: h };
-  let m = /^piece-([a-z]+(?:-[a-z]+)*?)(?:-([rmp]\d{0,2}))?$/.exec(h);
-  if (m && BESOIN[m[1]]) return m[2] && CHOIX[m[1]].includes(m[2]) ? { vue: 'piece', id: m[1], c: m[2] } : { vue: 'sorte', id: m[1] };
+  let m = /^piece-([a-z]+(?:-[a-z]+)*?)(?:-(mobland|[rmp]\d{0,2}))?$/.exec(h);
+  if (m && BESOIN[m[1]]) return CHOIX[m[1]].includes(m[2]) ? { vue: 'piece', id: m[1], c: m[2] } : { vue: 'sorte', id: m[1], st: m[2] === 'mobland' && aMob(m[1]) ? 'mob' : '' };
   if (/^rayon-/.test(h) && RAYON[h.slice(6)]) return { vue: 'rayon', id: h.slice(6) };
   m = /^recherche(?:-([a-z0-9]+(?:-[a-z0-9]+)*))?(?:--([a-z]+))?$/.exec(h);
   if (m) return { vue: 'recherche', q: m[1] || '', type: TYPES.some(t => t[0] === m[2]) ? m[2] : '' };
@@ -1020,8 +1027,8 @@ function route() {
   if (h === 'marques' || h === 'lexique') return { vue: 'lexique', id: 'marques' };
   return ['pieces', 'liste', 'tailles', 'guide', 'partager', 'plus'].includes(h) ? { vue: h } : { vue: 'recherche', q: '', type: '' };
 }
-const memeRoute = (a, b) => !!a && !!b && a.vue === b.vue && (a.id || '') === (b.id || '') && (a.c || '') === (b.c || '') && (a.n || '') === (b.n || '');
-const hashDe = (r) => r.vue === 'recherche' ? hashCherche(Q.q, Q.type) : '#' + (r.vue === 'tenues' ? r.id : r.vue === 'piece' ? 'piece-' + r.id + '-' + r.c : r.vue === 'sorte' ? 'piece-' + r.id : r.vue === 'rayon' ? 'rayon-' + r.id : r.vue === 'rubrique' ? 'guide-' + r.id : r.vue === 'look' ? 'inspirations-' + r.id : r.vue === 'lexique' && r.id === 'mots' ? 'lexique-mots' : r.vue);
+const memeRoute = (a, b) => !!a && !!b && a.vue === b.vue && (a.id || '') === (b.id || '') && (a.c || '') === (b.c || '') && (a.n || '') === (b.n || '') && (a.st || '') === (b.st || '');
+const hashDe = (r) => r.vue === 'recherche' ? hashCherche(Q.q, Q.type) : '#' + (r.vue === 'tenues' ? r.id : r.vue === 'piece' ? 'piece-' + r.id + '-' + r.c : r.vue === 'sorte' ? hSorte(r.id, r.st).slice(1) : r.vue === 'rayon' ? 'rayon-' + r.id : r.vue === 'rubrique' ? 'guide-' + r.id : r.vue === 'look' ? 'inspirations-' + r.id : r.vue === 'lexique' && r.id === 'mots' ? 'lexique-mots' : r.vue);
 const cleH = (r) => r.vue === 'recherche' ? '#recherche' : hashDe(r);
 const nomDe = (r) => r.vue === 'tenues' ? TENUE[r.id].t : r.vue === 'rubrique' ? RUB[r.id].t : r.vue === 'look' ? LOOK[r.id].t : r.vue === 'rayon' ? RAYON[r.id].n : r.vue === 'sorte' ? BESOIN[r.id].n : r.vue === 'recherche' ? (enAdresse(Q.q) ? 'Recherche' : 'Tous les rayons') : { pieces: 'Toutes les pièces', liste: 'Ma liste', tailles: 'Mes tailles', lexique: 'Lexique', boutiques: 'Boutiques', guide: 'Le guide', partager: 'Partager', inspirations: 'Inspirations', plus: 'Plus' }[r.vue];
 // à quelle profondeur est une vue : en remontant, on retrouve la liste où on l'avait laissée
@@ -1110,12 +1117,7 @@ const GESTES = {
     if (!sur2(el, 'Toucher encore pour vider')) return;
     const L = aAcheter(); changer({ garde: nul(L), opt: nul(L.map(id => BASE[id].b)) }); annoncer('Liste vidée. Tes achats sont gardés.');
   },
-  voir: (d) => {
-    const avant = [...document.querySelectorAll('.mod')].map(e => e.id); VOIR[d.k] = !VOIR[d.k]; rendre();
-    if (d.k === 'duel') return window.scrollTo(0, 0);
-    // le bouton a disparu : le clavier repart du premier modèle qui vient d'apparaître
-    const e = [...document.querySelectorAll('.mod')].find(x => !avant.includes(x.id)), t = e && $('summary', e); if (t) t.focus({ preventScroll: true });
-  },
+  voir: (d) => { VOIR[d.k] = !VOIR[d.k]; rendre(); window.scrollTo(0, 0); },
   reglages: () => { remplirReglages(); $('#reglages').showModal(); },
   fermer: () => { $('#reglages').close(); },
   passer: () => { passer(); rendre(); const el = $('#b-reglages'); if (el) el.focus({ preventScroll: true }); if (TROIS.some(([g]) => miennes(g).length)) annoncer('Tailles enregistrées'); },
@@ -1125,7 +1127,6 @@ const GESTES = {
   essai: (d) => { $('#q-tout').value = d.q; majRecherche(d.q); },
   sorte: (d) => { Q.type = d.v; $('#zone-q').innerHTML = resultatsHTML(); noterRecherche(); const el = document.getElementById('qt-' + (d.v || 'tout')); if (el) el.focus({ preventScroll: true }); },
   toutvoir: (d) => { Q.tout[d.v] = true; $('#zone-q').innerHTML = resultatsHTML(); },
-  style: (d) => defiler(document.getElementById('st-' + d.k)),
   lettre: (d) => {
     const el = document.getElementById('m-' + d.l);
     if (el) defiler(el);
@@ -1225,10 +1226,11 @@ window.addEventListener('hashchange', () => {
   if ($('#reglages').open) $('#reglages').close();
   // la recherche est déjà à l'écran (ouverte par la loupe) : on ne la refait pas, pour garder le clavier ouvert
   if (r.vue === 'recherche' && memeRoute(avant, r) && location.hash === Q.vue) return;
-  if (!memeRoute(avant, r)) VOIR.tous = VOIR.mob = VOIR.duel = false;
+  if (!memeRoute(avant, r)) VOIR.duel = false;
   rendre();
   if (memeRoute(avant, r) && r.vue !== 'recherche') return;
   if (viser(r)) return;
+  if (avant && r.vue === 'sorte' && avant.vue === 'sorte' && avant.id === r.id) return; // d'un style à l'autre, la page ne bouge pas
   const revient = avant && FOND[r.vue] < FOND[avant.vue];
   window.scrollTo(0, revient ? HAUTEURS[cleH(r)] || 0 : 0);
 });

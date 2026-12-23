@@ -579,9 +579,22 @@ select.champ { appearance: none; padding-right: 40px; background-image: url("dat
 .total p.gros { font-size: 40px; line-height: 1.1; }
 /* téléphone : le nombre de pièces gardées est posé sur le cœur, pour que le menu tienne à 320 px */
 @media (max-width: 999px) { .rubriques a { position: relative; } .rubriques b { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 21px; margin: 0; padding: 0 5px; font-size: 15px; line-height: 21px; text-align: center; } }
-/* deux styles dans la page d’une sorte d’habit */
-.styles { margin: 14px 0 0; } .st.style, .style > .st { margin: 34px 2px 14px; font-size: 28px; scroll-margin-top: 80px; } section.style { margin-top: 44px; } .style > .note { margin: 14px 2px 22px; } .style > .bt { width: 100%; margin-top: 8px; }
-@media (min-width: 1000px) { section.style { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 44px; align-items: start; } .style > .st, .style > .note, .style > .vide, .style > .bt { grid-column: 1 / -1; } }
+/* 23/12/2026 : une sorte d’habit a deux pages, Americana et MobLand ; on passe de l’une à l’autre en touchant le nom du style */
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 16px 0 0; padding: 5px; border-radius: 999px; background: var(--doux); }
+.styles a { display: grid; place-items: center; min-height: 48px; border-radius: 999px; font: 600 18px/1.2 var(--titres); letter-spacing: -.01em; color: var(--texte2); text-decoration: none; }
+.styles a[aria-current] { background: var(--plein); color: var(--sur-plein); }
+.dit { margin: 12px 4px 0; font-size: 16px; line-height: 1.4; color: var(--gris); }
+/* un budget : un seul bloc, une ligne par modèle, les autres repliés */
+.budgets { display: grid; gap: 24px; } .budget .st { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin: 0 4px 10px; } .budget .st small { margin: 0; }
+.bloc { padding: 0 18px; border-radius: var(--r); background: var(--carte); }
+.bloc .ligne { margin: 0; padding: 0; border-radius: 0; background: none; } .bloc .ligne + *, .tiroir > .ligne { border-top: 1px solid var(--filet); }
+.bloc .ligne summary { min-height: 60px; padding: 11px 0; } .bloc .ligne summary b { font-size: 17px; } .bloc .niv { font-size: 15px; } .nd { font-size: 15px; line-height: 1.35; color: var(--gris); }
+.tiroir > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-weight: 600; color: var(--sable-t); cursor: pointer; list-style: none; } .tiroir > summary::-webkit-details-marker { display: none; }
+.tiroir > summary .ic { transition: transform .15s; }
+@media (min-width: 700px) { .styles { max-width: 440px; } .budgets { gap: 28px; } }
+.modeles.mob { margin-top: 26px; } .bloc .ligne > div { padding-inline: 0; }
+@media (min-width: 1000px) { .modeles:not(.mob) > div:first-child { position: sticky; top: 92px; } .modeles.mob { grid-template-columns: minmax(0, 1fr); } .mob .budgets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; align-items: start; } }
+@media (hover: hover) { .styles a:not([aria-current]):hover { background: var(--second); } }
 /* 23/12/2026 : les inspirations (tuiles, fiche d'un look, entrée de l'accueil) */
 .looks { gap: 22px 12px; } .looks .tuile { justify-content: flex-start; gap: 2px; min-height: 0; padding: 0; background: none; } .looks .tuile > :not(.planche) { padding-inline: 4px; }
 .planche { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; aspect-ratio: 1; margin-bottom: 10px; padding: 7%; border-radius: var(--r); background: var(--doux); } .planche .des { width: 50%; height: auto; aspect-ratio: 1; margin: 0; } /* photos en couleur, comme dans les rayons ; la pastille dit la couleur portée */
