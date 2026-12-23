@@ -539,10 +539,10 @@ function vueRayon(r) {
   return retourHTML({ h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">' + T(x.n) + '</h2>' + reglageHTML(x.s) + '<div class="grille sortes">' + x.s.map(tuileSorte).join('') + '</div>';
 }
 
-/* ------------------------------------------------------------------ une sorte de pièce : un modèle conseillé, puis chaque budget avec son modèle en tête et les autres repliés */
+/* ------------------------------------------------------------------ une sorte de pièce : chaque budget avec un modèle visible et les autres repliés, pareil en Americana et en MobLand */
 const VOIR = { duel: false };
 const defiler = (el) => el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-// une sorte d'habit a deux pages : Americana (#piece-boots) et MobLand (#piece-boots-mobland ; st, liste MOBLAND de pieces.js). Le conseil et la comparaison n'existent qu'en Americana
+// une sorte d'habit a deux pages : Americana (#piece-boots) et MobLand (#piece-boots-mobland ; st, liste MOBLAND de pieces.js). Le conseil (« Si tu hésites ») et la comparaison n'existent qu'en Americana
 let enMob = false; // le dernier style regardé : le vêtement suivant s'ouvre dans le même
 const aMob = (b) => idsDe(b).some(id => BASE[id].st);
 const hSorte = (b, st) => '#piece-' + b + (st && aMob(b) ? '-mobland' : '');
@@ -558,11 +558,6 @@ function reponse(b) {
   const p = duStyle(b, '').filter(x => !ETAT.niveau || x.t === ETAT.niveau).sort((x, y) => surete(x) - surete(y) || (y.id === un) - (x.id === un) || !!y.co - !!x.co || loin(x) - loin(y) || x.p - y.p)[0];
   return surete(p) < 2 ? p : null;
 }
-function relaisHTML(b, p) {
-  const un = piece(b + '-' + BESOIN[b].un), s = souciDe(un);
-  if (!p || p === un || (ETAT.niveau && un.t !== ETAT.niveau)) return '';
-  return '<p class="relais">' + T('Mon premier choix, ' + un.n + ', ' + (s === 'épuisé' ? 'est épuisé' : s === 'lien à revoir' ? 'n\'a plus de lien sûr' : s ? 'n\'est pas disponible dans ta taille' : 'existe peut-être dans ta taille, mais son stock n\'est pas lu') + '. Voici le conseil suivant.') + '</p>';
-}
 const coeur = (p) => '<button type="button" class="coeur" id="co-' + p.id + '" data-act="coeur" data-id="' + p.id + '" aria-pressed="' + gardee(p.id) + '"><span class="sr">' + T('Garder ' + p.n) + '</span>' + COEUR + '</button>';
 const verdictHTML = (p, id) => { const v = verdict(p); return '<p class="vd ' + v.k + '"' + (id ? ' id="' + id + '"' : '') + '>' + T(v.x) + (v.aller ? ' dans <a href="#tailles">Mes tailles</a>' : '') + '</p>'; };
 const perteHTML = (p) => p.perte ? '<p class="pd"><b>Ce que tu perds' + NB + ':</b> ' + T(p.perte) + '</p>' : '';
@@ -570,25 +565,19 @@ const voirHTML = (p, simple) => sur(p.u) ? dehors(p.u, 'Voir le produit<span cla
 const vdUtile = (p) => { const v = verdict(p); return v.k === 'sans' || v.aller ? '' : v; };
 const notesHTML = (p) => agePrix(p) + (p.lot > 1 ? '<p class="pd">' + T(lotTxt(p)) + '</p>' : '') + promoHTML(p) + (atteint(p.id) ? '<p class="vd ok">' + T(maj(SOUS)) + '</p>' : '');
 const versFiche = (p) => '<p><a href="#piece-' + p.id + '">' + T('Tailles, suivi du prix et achat') + '</a></p>';
-function premierHTML(p) {
-  const e = etatP(p.id), cle = 'm-' + p.id;
-  return '<article class="mod premier" id="m-' + p.id + '">' + coeur(p) + '<p class="niv">' + T('Si tu hésites') + ' <small>' + T(niveauDe(p) + (e ? ', ' + etatTxt(e) : '')) + '</small></p><h3>' + T(p.n) + '</h3><p class="prix">' + esc(prixTxt(p)) + ' <small>' + T('chez ' + boutique(p.s).n) + '</small></p>' +
-    notesHTML(p) + (verdict(p).k === 'sans' ? '' : verdictHTML(p)) + (conseil(p) ? '<p class="co">' + T(conseil(p)) + '.</p>' : '') + perteHTML(p) + voirHTML(p) +
-    '<details class="plus" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary>' + T('Plus de détails') + BAS + '</summary><div>' + (p.d ? '<p>' + avecMots(T(p.d)) + '</p>' : '') + versFiche(p) + '</div></details></article>';
-}
-function ligneModele(p, tete) {
-  const e = etatP(p.id), x = promoActive(p), v = vdUtile(p), g = gardee(p.id), cle = 'm-' + p.id, i = p.n.indexOf(', '), dit = [tete && conseil(p) ? 'mon choix' : '', e ? etatTxt(e) : g ? 'dans ta liste' : ''].filter(Boolean).join(', ');
+function ligneModele(p, conseille) {
+  const e = etatP(p.id), x = promoActive(p), v = vdUtile(p), g = gardee(p.id), cle = 'm-' + p.id, i = p.n.indexOf(', '), dit = [conseille ? 'si tu hésites' : '', e ? etatTxt(e) : g ? 'dans ta liste' : ''].filter(Boolean).join(', ');
   return '<details class="mod ligne" id="m-' + p.id + '" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary><span>' + (dit ? '<span class="niv">' + T(maj(dit)) + '</span>' : '') + '<b>' + T(i > 0 ? p.n.slice(0, i) : p.n) + '</b>' + (i > 0 ? '<span class="nd">' + T(maj(p.n.slice(i + 2))) + '</span>' : '') + (v ? '<span class="vd ' + v.k + '">' + T(v.x) + '</span>' : '') + '</span>' +
     '<span class="lp">' + esc(prixTxt(p)) + (x ? '<small>' + T('promo ' + eur(x.p)) + '</small>' : '') + '</span>' + BAS + '</summary><div><p class="pd">' + T('Chez ' + boutique(p.s).n) + '</p>' + notesHTML(p) + (conseil(p) ? '<p class="co">' + T(conseil(p)) + '.</p>' : '') + (p.d ? '<p>' + avecMots(T(p.d)) + '</p>' : '') + perteHTML(p) +
     '<div class="duo">' + voirHTML(p, true) + '<button type="button" class="bt" id="co-' + p.id + '" data-act="coeur" data-id="' + p.id + '" aria-pressed="' + g + '">' + (g ? COCHE + 'Dans ma liste' : COEUR + 'Garder') + '<span class="sr">' + T(' : ' + p.n) + '</span></button></div>' + versFiche(p) + '</div></details>';
 }
 const DUEL = [['Prix', prixTxt], ['Modèle', p => p.n], ['Pourquoi lui', p => conseil(p) || p.d], ['Ce que tu perds', p => p.perte || (p.t === 'r' ? 'Rien : c\'est la référence.' : 'Rien de noté.')]];
 const fourchette = (L) => pl(L.length, 'modèle', 'modèles') + ', ' + entre(Math.min(...L.map(p => p.p)), Math.max(...L.map(p => p.p)));
-// un budget : son modèle en tête (sauf s'il est déjà conseillé plus haut), puis les autres repliés, du moins cher au plus cher
+// un budget : son modèle en tête (P, le conseil de la sorte, dans le sien), puis les autres repliés, du moins cher au plus cher
 function budgetHTML(b, t, st, P) {
   const L = parBudget(b, t, st), un = P && P.t === t ? P : teteBudget(b, t, st), reste = L.filter(p => p !== un).sort((x, y) => x.p - y.p), cle = 't-' + b + '-' + (st || 'us') + '-' + t, lignes = reste.map(p => ligneModele(p)).join('');
-  if (!un || (un === P && !reste.length)) return '';
-  return '<section class="budget"><h3 class="st">' + T(t === 'r' && L.length > 1 ? 'Haut de gamme' : NIVEAU[t]) + '<small>' + T(fourchette(L)) + '</small></h3><div class="bloc">' + (un === P ? '' : ligneModele(un, true)) +
+  if (!un) return '';
+  return '<section class="budget"><h3 class="st">' + T(t === 'r' && L.length > 1 ? 'Haut de gamme' : NIVEAU[t]) + '<small>' + T(fourchette(L)) + '</small></h3><div class="bloc">' + ligneModele(un, un === P) +
     (ETAT.niveau || reste.length < 3 ? lignes : '<details class="tiroir" id="' + cle + '" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary>' + T('Les ' + reste.length + ' autres') + BAS + '</summary>' + lignes + '</details>') + '</div></section>';
 }
 function stylesHTML(b, st) {
@@ -596,13 +585,13 @@ function stylesHTML(b, st) {
     '<p class="dit">' + T((st ? 'Sobre, sans marque voyante, esprit campagne anglaise' : 'Workwear et western') + '. ' + fourchette(duStyle(b, st)) + '.') + '</p>';
 }
 function vueSorte(r) {
-  const b = r.id, x = BESOIN[b], k = ETAT.niveau, deux = aMob(b), st = r.st || '', P = st ? null : reponse(b), budgets = ['p', 'm', 'r'].filter(t => !k || t === k), autre = duStyle(b, st ? '' : 'mob').some(p => (!k || p.t === k) && surete(p) < 2);
+  const b = r.id, x = BESOIN[b], k = ETAT.niveau, deux = aMob(b), st = r.st || '', P = st ? null : reponse(b), budgets = ['p', 'm', 'r'].filter(t => !k || t === k), dispo = (s) => duStyle(b, s).some(p => (!k || p.t === k) && surete(p) < 2), autre = st ? '' : 'mob';
   if (deux) enMob = !!st;
-  const conseille = st ? '' : relaisHTML(b, P) + (P ? premierHTML(P) : '<p class="vide" id="aucun">' + T('Aucun modèle' + (deux ? ' Americana' : '') + ' disponible avec tes réglages pour l\'instant. Je préfère te le dire plutôt que te conseiller une mauvaise taille.') + (deux && autre ? ' <a href="' + hSorte(b, 'mob') + '">' + T('Regarde aussi MobLand') + '</a>' : '') + '</p>');
+  const rien = dispo(st) ? '' : '<p class="vide" id="aucun">' + T('Aucun modèle' + (deux ? (st ? ' MobLand' : ' Americana') : '') + ' disponible avec tes réglages pour l\'instant.') + (deux && dispo(autre) ? ' <a href="' + hSorte(b, autre) + '">' + T('Regarde aussi ' + (st ? 'Americana' : 'MobLand')) + '</a>' : '') + '</p>';
   return retourHTML(RETOURS.sorte || { h: '#rayon-' + rayonDe(b).id, t: rayonDe(b).n }) + '<div class="entete">' + dessin(b) + '<div><h2 class="titre">' + T(x.n) + '</h2><p>' + T(fourchette(idsDe(b).map(piece).filter(p => !k || p.t === k))) + '</p></div></div>' + (x.aide ? '<p class="lede">' + T(x.aide) + '</p>' : '') +
     (deux ? stylesHTML(b, st) : '') + reglageHTML([b]) +
     (VOIR.duel && !k && !st ? '<div class="duel" id="duel">' + DUEL.map(([t, f]) => '<section><h3>' + T(t) + '</h3>' + ['r', 'm', 'p'].map(q => P && P.t === q ? P : teteBudget(b, q)).map(p => '<p><span>' + T(NIVEAU[p.t]) + '</span> ' + T(f(p)) + '</p>').join('') + '</section>').join('') + '</div>'
-      : '<div class="modeles' + (st ? ' mob' : '') + '" id="modeles">' + (conseille ? '<div>' + conseille + '</div>' : '') + '<div class="budgets">' + budgets.map(t => budgetHTML(b, t, st, P)).join('') + '</div></div>') +
+      : rien + '<div class="budgets">' + budgets.map(t => budgetHTML(b, t, st, P)).join('') + '</div>') +
     (k || st ? '' : '<div class="acts"><button type="button" class="bt doux" id="b-duel" data-act="voir" data-k="duel">' + T(VOIR.duel ? 'Revenir aux modèles' : 'Comparer les 3 budgets') + '</button></div>') +
     (st ? '<p class="note">' + T('L\'esprit de la série, pas les pièces exactes des acteurs. ') + '<a href="' + hrefRub('27') + '">' + T('Le style MobLand dans le guide') + '</a></p>' : '') +
     (x.acc ? '<p class="note">' + T('Va avec : ') + x.acc.filter(t => TENUE[t]).map(t => '<a href="#' + t + '">' + T(TENUE[t].t) + '</a>').join(', ') + '.</p>' : '') +
