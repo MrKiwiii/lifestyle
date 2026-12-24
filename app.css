@@ -603,7 +603,7 @@ body { letter-spacing: -.012em; -webkit-font-smoothing: antialiased; }
 .une { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--gout)) 18px; padding: 34px var(--gout) 30px; background: var(--doux); text-align: center; }
 .une .titre { margin: 0; font-size: clamp(36px, 11.8vw, 84px); line-height: 1.03; }
 .une .titre span { display: block; } .une .titre span, .duo2 span { color: var(--gris); }
-.une img { order: 1; display: block; width: 88%; max-width: 620px; height: auto; margin: 20px auto 24px; }
+.une img { order: 1; display: block; width: 100%; max-width: 980px; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 55% 40%; margin: 20px auto 24px; border-radius: 26px; }
 .une .cherche { order: 2; margin: 0; } .cherche .champ { min-height: 52px; font-size: 17px; } .une .cherche .champ { background: var(--fond); }
 .une:has(.champ:not(:placeholder-shown)) { padding-block: 22px; } .une:has(.champ:not(:placeholder-shown)) img { display: none; } .une:has(.champ:not(:placeholder-shown)) .titre { margin-bottom: 18px; font-size: 30px; }
 .duo2 { text-align: center; } .duo2 span { display: block; }
@@ -649,4 +649,4 @@ body { letter-spacing: -.012em; -webkit-font-smoothing: antialiased; }
 @media (min-width: 1000px) { .looks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 20px; } }
 @media (max-width: 359px) { .styles .chip { padding-inline: 8px; letter-spacing: -.03em; } }
 html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil compte la barre de défilement dans sa largeur */
-@media (min-width: 1000px) { .une img { width: auto; max-width: min(620px, 88%); max-height: max(200px, calc(100vh - 480px)); } } /* la recherche reste visible sur un portable peu haut */
+@media (min-width: 700px) { .une img { aspect-ratio: auto; height: clamp(200px, calc(100vh - 480px), 460px); object-position: 50% 0; } } /* la recherche reste visible sur un portable peu haut */

@@ -884,7 +884,7 @@ function resultatsHTML() {
     }).join('');
 }
 function vueRecherche() {
-  return '<section class="une"><h2 class="titre">' + T('La bonne pièce.') + ' <span>' + T('Au bon prix.') + '</span></h2><label class="cherche"><span class="sr">Chercher partout</span><input class="champ" type="search" id="q-tout" placeholder="' + T('Boots, Levi\'s, parfum…') + '" value="' + esc(Q.q) + '" autocomplete="off" spellcheck="false" enterkeyhint="search"></label><img src="' + IMG + 'grand-boots.webp" alt="" width="891" height="537"></section><div id="zone-q">' + resultatsHTML() + '</div>';
+  return '<section class="une"><h2 class="titre">' + T('La bonne pièce.') + ' <span>' + T('Au bon prix.') + '</span></h2><label class="cherche"><span class="sr">Chercher partout</span><input class="champ" type="search" id="q-tout" placeholder="' + T('Boots, Levi\'s, parfum…') + '" value="' + esc(Q.q) + '" autocomplete="off" spellcheck="false" enterkeyhint="search"></label><img src="' + IMG + 'accueil-lac.webp" alt="" width="1600" height="1067"></section><div id="zone-q">' + resultatsHTML() + '</div>';
 }
 function majRecherche(q) {
   Q.q = q; Q.type = ''; Q.tout = {};
