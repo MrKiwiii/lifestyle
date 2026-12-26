@@ -388,10 +388,10 @@ const tuile = (o) => '<a class="tuile' + (o.cl ? ' ' + o.cl : '') + '"' + (o.id 
   (o.m ? '<span class="' + (o.c ? 'grand' : '') + (o.s ? ' cede' : '') + '">' + (o.k || o.q || o.r ? '<span class="mq">' + (o.q || '') + T(o.k || '') + (o.r || '') + '</span>' : '') + T(o.m) + '</span>' : '') +
   (o.c ? '<span class="petit' + (o.s ? ' cede' : '') + '">' + (o.q || '') + T(o.c) + (o.r || '') + '</span>' : '') + (o.s ? '<span class="ts' + (o.s === SOUS || o.s.endsWith(STOCK) ? ' bon' : '') + '">' + T(o.s) + '</span>' : '') + '</span>' +
   (o.d ? '<span class="td">' + (o.dx || '') + T(o.d) + '</span>' : '') + '</span></a>';
-// l'image de la sorte de pièce, une photo détourée, avec une ombre légère (img/<sorte>.webp, à côté de app.js) : en image de fond, chargée seulement par les vues qui la montrent ; décorative, donc muette
+// l'image de la sorte de pièce, une photo détourée, avec une ombre légère (img/<photo ou sorte>.webp, à côté de app.js ; st = 'mob' : la photo MobLand si la sorte en a une) : en image de fond, chargée seulement par les vues qui la montrent ; décorative, donc muette
 const IMG = (document.currentScript?.getAttribute('src') || '').replace(/[^/]*$/, '') + 'img/';
-document.head.appendChild(document.createElement('style')).textContent = C.besoins.map(b => '.des-' + b.id + '{background-image:url("' + IMG + b.id + '.webp")}').join('');
-const dessin = (b) => '<i class="des des-' + b + '" aria-hidden="true"></i>';
+document.head.appendChild(document.createElement('style')).textContent = C.besoins.flatMap(b => [[b.id, b.photo || b.id], [b.id + '-mob', b.photoMob]]).filter(x => x[1]).map(([c, f]) => '.des-' + c + '{background-image:url("' + IMG + f + '.webp")}').join('');
+const dessin = (b, st) => '<i class="des des-' + b + (st && BESOIN[b].photoMob ? '-mob' : '') + '" aria-hidden="true"></i>';
 // « Mon conseil » se tait si la pièce est épuisée, si son lien est à revoir ou si elle n'existe pas à la taille de la personne
 const conseil = (p) => p.co && !souciDe(p) ? p.co : '';
 const jourPrix = (p) => p.pd || p.v;
@@ -428,13 +428,13 @@ function nomTuile(p) {
 function tuileBesoin(b, opt, pre) {
   const p = choisie(b), e = etatDe(b);
   if (opt && !enPlus(b)) return tuile({ cl: 'pointille', id: (pre || 't-') + b, h: '#piece-' + b, t: BESOIN[b].n, m: 'facultatif', ic: dessin(b) });
-  return tuile(Object.assign({ cl: e ? 'a-toi' : '', id: (pre || 't-') + b, h: '#piece-' + b, t: BESOIN[b].n, s: e ? '' : mentionDe(p), ic: dessin(b) }, nomTuile(p), e ? { d: etatTxt(e) } : prixTuile(p)));
+  return tuile(Object.assign({ cl: e ? 'a-toi' : '', id: (pre || 't-') + b, h: '#piece-' + b, t: BESOIN[b].n, s: e ? '' : mentionDe(p), ic: dessin(b, p.st) }, nomTuile(p), e ? { d: etatTxt(e) } : prixTuile(p)));
 }
 
 // un modèle précis, pour les rubriques qui citent les leurs (mod dans guide.js)
 function tuileModele(id) {
   const p = piece(id), e = etatP(id);
-  return tuile(Object.assign({ cl: e ? 'a-toi' : '', id: 'k-' + id, h: '#piece-' + id, t: BESOIN[p.b].n, s: e ? '' : mentionDe(p), ic: dessin(p.b) }, nomTuile(p), e ? { d: etatTxt(e) } : prixTuile(p)));
+  return tuile(Object.assign({ cl: e ? 'a-toi' : '', id: 'k-' + id, h: '#piece-' + id, t: BESOIN[p.b].n, s: e ? '' : mentionDe(p), ic: dessin(p.b, p.st) }, nomTuile(p), e ? { d: etatTxt(e) } : prixTuile(p)));
 }
 
 // la grille d'une tenue : deux sortes de chaussettes facultatives pas encore comptées tiennent en une seule tuile ;
@@ -448,7 +448,7 @@ function accessoiresHTML(t) {
   const L = t.opt.filter(b => accessoire(b) && !enPlus(b));
   if (!L.length) return '';
   return '<h3 class="st">' + T('Accessoires') + '<small>' + T('Facultatifs. Garde un modèle avec le cœur pour l\'ajouter au total.') + '</small></h3><div class="grille basse" id="accessoires">' +
-    L.map(b => { const p = choisie(b); return tuile(Object.assign({ cl: 'pointille', id: 'a-' + b, h: '#piece-' + b, t: BESOIN[b].n, s: mentionDe(p), ic: dessin(b) }, nomTuile(p), prixTuile(p))); }).join('') + '</div>';
+    L.map(b => { const p = choisie(b); return tuile(Object.assign({ cl: 'pointille', id: 'a-' + b, h: '#piece-' + b, t: BESOIN[b].n, s: mentionDe(p), ic: dessin(b, p.st) }, nomTuile(p), prixTuile(p))); }).join('') + '</div>';
 }
 
 /* ------------------------------------------------------------------ idées de tenues, routines et collections */
@@ -483,7 +483,7 @@ function vueTenues(r) {
     '<div class="grille" id="grille">' + grilleTenue(t) + '</div>' +
     '<div class="acts"><button type="button" class="bt doux" id="b-liste" data-act="liste" data-id="' + t.id + '">' + (dedans ? COCHE + 'Tout est dans ma liste' : 'Tout ajouter à ma liste') + '</button>' +
       (soin ? '' : '<button type="button" class="bt doux" id="b-taille" data-act="mataille" data-id="' + t.id + '">' + T('Choisir à ma taille') + '</button>') + '</div>' +
-    (base.length ? '<h3 class="st">' + T('Avec ta tenue de référence') + '<small>' + T('Ces pièces y sont déjà comptées.') + '</small></h3><div class="grille basse">' + base.map(b => { const e = etatDe(b), p = choisie(b); return tuile(Object.assign({ cl: e ? 'a-toi' : 'douce', id: 'r-' + b, h: '#piece-' + b, t: BESOIN[b].n, ic: dessin(b) }, nomTuile(p), e ? { d: etatTxt(e) } : prixTuile(p))); }).join('') + '</div>' : '') +
+    (base.length ? '<h3 class="st">' + T('Avec ta tenue de référence') + '<small>' + T('Ces pièces y sont déjà comptées.') + '</small></h3><div class="grille basse">' + base.map(b => { const e = etatDe(b), p = choisie(b); return tuile(Object.assign({ cl: e ? 'a-toi' : 'douce', id: 'r-' + b, h: '#piece-' + b, t: BESOIN[b].n, ic: dessin(b, p.st) }, nomTuile(p), e ? { d: etatTxt(e) } : prixTuile(p))); }).join('') + '</div>' : '') +
     accessoiresHTML(t) +
     '<section class="carte savoir"><h3>' + T(t.sub) + '</h3><p>' + T(t.lede) + '</p>' + (base.length ? '<p>' + T('Tenue complète, pièces de référence comprises : ') + '<b>' + esc(eur0(reste + resteDe(base))) + '</b>.</p>' : '') +
       (t.tip ? '<p>' + T(t.tip) + (t.tipLien && sur(t.tipLien[1]) ? ' ' + dehors(t.tipLien[1], T('Voir la ' + t.tipLien[0])) : '') + '</p>' : '') + '</section>';
@@ -510,7 +510,7 @@ const aVoir = (b) => idsDe(b).map(piece).filter(p => (!ETAT.niveau || p.t === ET
 const enStock = (S) => somme(S, b => aVoir(b).filter(p => verdict(p).k === 'ok').length);
 function tuileSorte(b) {
   const L = aVoir(b), e = etatDe(b), n = enStock([b]);
-  return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b, h: hSorte(b, enMob), t: BESOIN[b].n, ic: dessin(b), m: L.length ? 'dès ' + eur(Math.min(...L.map(prixDuJour))) + (L.some(promoActive) ? ', en promo' : '') : 'rien avec tes réglages', s: n ? n + ' ' + STOCK : '', d: e ? etatTxt(e) : '' });
+  return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b, h: hSorte(b, enMob), t: BESOIN[b].n, ic: dessin(b, enMob), m: L.length ? 'dès ' + eur(Math.min(...L.map(prixDuJour))) + (L.some(promoActive) ? ', en promo' : '') : 'rien avec tes réglages', s: n ? n + ' ' + STOCK : '', d: e ? etatTxt(e) : '' });
 }
 // les tailles dès la première visite : trois menus, une seule fois, et on peut passer. PASSE est gardé sur l'appareil ; SAISIE : la personne est en train de choisir.
 const CLE_PASSE = 'west-american-tailles', TROIS = [['haut', 'Haut'], ['w', 'Pantalon'], ['pied', 'Pointure']];
@@ -589,7 +589,7 @@ function vueSorte(r) {
   const b = r.id, x = BESOIN[b], k = ETAT.niveau, deux = aMob(b), st = r.st || '', P = st ? null : reponse(b), budgets = ['p', 'm', 'r'].filter(t => !k || t === k), dispo = (s) => duStyle(b, s).some(p => (!k || p.t === k) && surete(p) < 2), autre = st ? '' : 'mob';
   if (deux) enMob = !!st;
   const rien = dispo(st) ? '' : '<p class="vide" id="aucun">' + T('Aucun modèle' + (deux ? (st ? ' MobLand' : ' Americana') : '') + ' disponible avec tes réglages pour l\'instant.') + (deux && dispo(autre) ? ' <a href="' + hSorte(b, autre) + '">' + T('Regarde aussi ' + (st ? 'Americana' : 'MobLand')) + '</a>' : '') + '</p>';
-  return retourHTML(RETOURS.sorte || { h: '#rayon-' + rayonDe(b).id, t: rayonDe(b).n }) + '<div class="entete">' + dessin(b) + '<div><h2 class="titre">' + T(x.n) + '</h2><p>' + T(fourchette(idsDe(b).map(piece).filter(p => !k || p.t === k))) + '</p></div></div>' + (x.aide ? '<p class="lede">' + T(x.aide) + '</p>' : '') +
+  return retourHTML(RETOURS.sorte || { h: '#rayon-' + rayonDe(b).id, t: rayonDe(b).n }) + '<div class="entete">' + dessin(b, st) + '<div><h2 class="titre">' + T(x.n) + '</h2><p>' + T(fourchette(idsDe(b).map(piece).filter(p => !k || p.t === k))) + '</p></div></div>' + (x.aide ? '<p class="lede">' + T(x.aide) + '</p>' : '') +
     (deux ? stylesHTML(b, st) : '') + reglageHTML([b]) +
     (VOIR.duel && !k && !st ? '<div class="duel" id="duel">' + DUEL.map(([t, f]) => '<section><h3>' + T(t) + '</h3>' + ['r', 'm', 'p'].map(q => P && P.t === q ? P : teteBudget(b, q)).map(p => '<p><span>' + T(NIVEAU[p.t]) + '</span> ' + T(f(p)) + '</p>').join('') + '</section>').join('') + '</div>'
       : rien + '<div class="budgets">' + budgets.map(t => budgetHTML(b, t, st, P)).join('') + '</div>') +
@@ -622,7 +622,7 @@ function agePrix(p) {
 function vuePiece(r) {
   const b = r.id, p = piece(b + '-' + r.c), e = etatP(p.id), n = BESOIN[b].n, autres = duStyle(b, p.st || '').length - 1, g = gardee(p.id);
   const bouton = (k, txt) => '<button type="button" class="bt" id="e-' + k + '" data-act="etat" data-id="' + p.id + '" data-e="' + k + '" aria-pressed="' + (e === k) + '">' + (e === k ? COCHE : '') + T(txt) + '</button>';
-  return retourHTML(RETOURS.piece || { h: hSorte(b, p.st), t: n }) + '<div class="piece"><section class="carte pm">' + dessin(b) + '<p class="illu">' + T('Image d\'illustration') + '</p><h2 class="' + (n.length <= 8 ? 'g1' : n.length <= 15 ? 'g2' : 'g3') + '">' + T(n) + '</h2><p class="niv">' + T(niveauDe(p)) + '</p>' +
+  return retourHTML(RETOURS.piece || { h: hSorte(b, p.st), t: n }) + '<div class="piece"><section class="carte pm">' + dessin(b, p.st) + '<p class="illu">' + T('Image d\'illustration') + '</p><h2 class="' + (n.length <= 8 ? 'g1' : n.length <= 15 ? 'g2' : 'g3') + '">' + T(n) + '</h2><p class="niv">' + T(niveauDe(p)) + '</p>' +
       '<div class="pl"><p class="pn" id="pn">' + T(p.n) + '</p><p class="pp" id="pp">' + esc(prixTxt(p)) + '</p></div>' +
       agePrix(p) + (p.lot > 1 ? '<p class="pd">' + T(lotTxt(p)) + '</p>' : '') + promoHTML(p) + '<div id="sous-zone">' + sousTonPrix(p) + '</div>' + verdictHTML(p, 'vd') + (conseil(p) ? '<p class="co"><i>Mon conseil</i> ' + T(conseil(p)) + '.</p>' : '') + (p.d ? '<p class="pd">' + avecMots(T(p.d)) + '</p>' : '') + perteHTML(p) +
       // l'adresse à copier : certains ordinateurs refusent d'ouvrir un site depuis Claude (03/12/2026, liens des livres)
@@ -650,7 +650,7 @@ const filtrees = () => {
 };
 const besoinsFiltres = () => C.besoins.filter(b => danstheme(b.id));
 function grillePieces() {
-  if (!filtreP()) return '<div class="grille">' + besoinsFiltres().map(b => { const P = CHOIX[b.id].map(c => piece(b.id + '-' + c).p), e = etatDe(b.id); return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b.id, h: hSorte(b.id, enMob), t: b.n, ic: dessin(b.id), m: entre(Math.min(...P), Math.max(...P)), d: e ? etatTxt(e) : P.length > 3 ? P.length + ' choix' : '' }); }).join('') + '</div>';
+  if (!filtreP()) return '<div class="grille">' + besoinsFiltres().map(b => { const P = CHOIX[b.id].map(c => piece(b.id + '-' + c).p), e = etatDe(b.id); return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b.id, h: hSorte(b.id, enMob), t: b.n, ic: dessin(b.id, enMob), m: entre(Math.min(...P), Math.max(...P)), d: e ? etatTxt(e) : P.length > 3 ? P.length + ' choix' : '' }); }).join('') + '</div>';
   const L = filtrees();
   return L.length ? '<div class="grille">' + L.map(p => tuile(Object.assign({ id: 'f-' + p.id, h: '#piece-' + p.b + '-' + p.c, t: p.n, m: BESOIN[p.b].n, s: mentionDe(p) }, prixTuile(p)))).join('') + '</div>' : '<p class="vide">' + T(motsP().length ? 'Aucune pièce pour « ' + F.q.trim() + ' » avec ces filtres. Essaie un mot plus court, ou choisis « Tout ».' : 'Aucune pièce avec ces filtres. Retire « Dans ma taille » ou change de famille.') + '</p>';
 }
@@ -683,7 +683,7 @@ function majBilan() {
 const nomLien = (p) => sur(p.u) ? dehors(p.u, T(p.n)) : T(p.n);
 function itemHTML(id) {
   const p = piece(id), x = promoActive(p), s = souciDe(p), n = BESOIN[p.b].n;
-  return '<li class="it">' + dessin(p.b) + '<div class="ix"><a class="in" id="i-' + id + '" href="#piece-' + id + '">' + T(n) + '</a><p class="nom">' + nomLien(p) + '</p>' + (s ? '<p class="ts">' + T(maj(s)) + '</p>' : '') + '</div><p class="ip">' + esc(prixTxt(p)) + (x ? '<small>' + T('promo ' + eur(x.p)) + '</small>' : '') + (p.lot > 1 ? '<small>' + T(parPaire(p) + ' la paire') + '</small>' : '') + '</p>' +
+  return '<li class="it">' + dessin(p.b, p.st) + '<div class="ix"><a class="in" id="i-' + id + '" href="#piece-' + id + '">' + T(n) + '</a><p class="nom">' + nomLien(p) + '</p>' + (s ? '<p class="ts">' + T(maj(s)) + '</p>' : '') + '</div><p class="ip">' + esc(prixTxt(p)) + (x ? '<small>' + T('promo ' + eur(x.p)) + '</small>' : '') + (p.lot > 1 ? '<small>' + T(parPaire(p) + ' la paire') + '</small>' : '') + '</p>' +
     '<div class="ig"><button type="button" class="bt petit" id="i-ac-' + id + '" data-act="etat" data-id="' + id + '" data-e="achete">Acheté<span class="sr">' + T(' : ' + n) + '</span></button><button type="button" class="bt petit nu" id="co-' + id + '" data-act="coeur" data-id="' + id + '">Retirer<span class="sr">' + T(' : ' + n) + '</span></button></div></li>';
 }
 const parBoutique = (L) => { const o = {}; L.forEach(id => { const s = piece(id).s; (o[s] = o[s] || []).push(id); }); return o; };
@@ -696,7 +696,7 @@ function vueListe() {
   return '<h2 class="titre">Ma liste</h2>' + (x.reste.length ? '<div class="total"><p>' + T(pl(x.reste.length, 'pièce à acheter', 'pièces à acheter')) + (x.promos > 0.5 ? '<small>' + T(eur0(x.du - x.promos) + ' avec les promos') + '</small>' : '') + '</p><strong class="gros" id="bl-reste">' + esc(eur0(x.du)) + '</strong></div><div class="cartes serrees">' + groupes + '</div>' +
       '<div class="acts"><button type="button" class="bt doux" id="b-copier" data-act="copier">Copier ma liste</button><button type="button" class="bt doux" id="b-vider" data-act="viderliste">Vider ma liste</button></div><div id="copie"></div>'
       : '<p class="vide">' + T(x.ach.length + x.ai.length ? 'Plus rien à acheter. Touche le cœur d\'une pièce pour la garder ici.' : 'Ta liste est vide. Touche le cœur d\'une pièce pour la garder ici.') + '</p><p class="suite"><a class="bt plein" href="#accueil">Voir les rayons</a></p>') +
-    (x.ach.length ? '<h3 class="st">Acheté</h3><section class="carte"><ul class="its nu">' + x.ach.map(id => { const p = piece(id), n = BESOIN[p.b].n; return '<li class="it">' + dessin(p.b) + '<div class="ix"><a class="in" href="#piece-' + id + '">' + T(n) + '</a><p class="nom">' + T(p.n) + '</p></div><label class="ip"><span class="sr">' + T('Prix payé, ' + n) + '</span><input class="champ paye" id="paye-' + id + '" data-id="' + id + '" inputmode="decimal" autocomplete="off" value="' + virg(payeP(id).toFixed(2).replace(/\.00$/, '')) + '"></label><div class="ig"><button type="button" class="bt petit nu" id="i-re-' + id + '" data-act="etat" data-id="' + id + '" data-e="achete">' + T('Annuler l\'achat') + '<span class="sr">' + T(' : ' + n) + '</span></button></div></li>'; }).join('') + '</ul></section>' : '') +
+    (x.ach.length ? '<h3 class="st">Acheté</h3><section class="carte"><ul class="its nu">' + x.ach.map(id => { const p = piece(id), n = BESOIN[p.b].n; return '<li class="it">' + dessin(p.b, p.st) + '<div class="ix"><a class="in" href="#piece-' + id + '">' + T(n) + '</a><p class="nom">' + T(p.n) + '</p></div><label class="ip"><span class="sr">' + T('Prix payé, ' + n) + '</span><input class="champ paye" id="paye-' + id + '" data-id="' + id + '" inputmode="decimal" autocomplete="off" value="' + virg(payeP(id).toFixed(2).replace(/\.00$/, '')) + '"></label><div class="ig"><button type="button" class="bt petit nu" id="i-re-' + id + '" data-act="etat" data-id="' + id + '" data-e="achete">' + T('Annuler l\'achat') + '<span class="sr">' + T(' : ' + n) + '</span></button></div></li>'; }).join('') + '</ul></section>' : '') +
     (x.ai.length ? '<h3 class="st">' + T('Déjà à toi') + '</h3><section class="carte"><ul class="lignes">' + x.ai.map(id => '<li><span><b>' + T(BESOIN[piece(id).b].n) + '</b><small>' + T(piece(id).n) + '</small></span><button type="button" class="bt petit" id="i-ra-' + id + '" data-act="etat" data-id="' + id + '" data-e="ai">Enlever</button></li>').join('') + '</ul></section>' : '') +
     '<h3 class="st">Mon budget</h3><div class="carte bilan"><label class="ligne-b"><span>Ce que tu te donnes, en euros</span><input class="champ" id="budget" inputmode="decimal" autocomplete="off" placeholder="ex. 600" value="' + (x.bu === null ? '' : virg(x.bu)) + '"></label><div class="jauge" id="jauge" aria-hidden="true"' + (x.bu ? '' : ' hidden') + '>' + jaugeHTML(x) + '</div><p id="bu-txt"' + (x.bu !== null && x.tot > x.bu ? ' class="alerte-b"' : '') + '>' + T(budgetTxt(x)) + '</p><p>' + T('Déjà dépensé : ') + '<b id="bl-dep">' + esc(eur0(x.dep)) + '</b></p></div>' + suivisHTML();
 }
@@ -800,7 +800,7 @@ function texteP(id) {
 function piecesTrouvees(q) { const M = motsDe(q); return M.length ? C.pieces.filter(x => points(texteP(x.id), M, true)) : []; }
 const rang = (h, t, m, d, ic) => '<a class="choixc" href="' + esc(h) + '">' + (ic || '') + '<span><b>' + T(t) + '</b>' + (m ? '<small>' + T(m) + '</small>' : '') + '</span>' + (d || DROITE) + '</a>';
 // un modèle précis en une ligne, avec son prix et son cœur
-const rangModele = (p, t, m, ic) => { const s = souciDe(p), x = promoActive(p); return '<div class="rang-m">' + rang('#piece-' + p.id, t, m + (s ? ', ' + s : ''), '<span class="td">' + esc(prixTxt(p)) + (x ? '<small class="ts">' + T('promo ' + eur(x.p)) + '</small>' : '') + '</span>', ic || dessin(p.b)) + coeur(p) + '</div>'; };
+const rangModele = (p, t, m, ic) => { const s = souciDe(p), x = promoActive(p); return '<div class="rang-m">' + rang('#piece-' + p.id, t, m + (s ? ', ' + s : ''), '<span class="td">' + esc(prixTxt(p)) + (x ? '<small class="ts">' + T('promo ' + eur(x.p)) + '</small>' : '') + '</span>', ic || dessin(p.b, p.st)) + coeur(p) + '</div>'; };
 // tout ce qui ne change pas : fabriqué une fois
 let FONDS = null;
 function fonds() {
@@ -960,7 +960,7 @@ function vueRubrique(r) {
 /* ------------------------------------------------------------------ inspirations : des looks vus ailleurs (inspirations.js) */
 // chaque look mène aux modèles des rayons ; ni total ni « tout ajouter » : on y prend une pièce, pas une tenue imposée
 const LOOK = Object.create(null); C.looks.forEach(l => { LOOK[l.id] = l; });
-const planche = (l) => '<span class="planche">' + [...new Set(l.l.filter(x => x[2]).map(x => BASE[x[2]].b))].slice(0, 4).map(dessin).join('') + '</span>';
+const planche = (l) => '<span class="planche">' + l.l.filter(x => x[2]).map(x => BASE[x[2]]).filter((p, i, L) => L.findIndex(q => q.b === p.b) === i).slice(0, 4).map(p => dessin(p.b, p.st)).join('') + '</span>';
 function vueInspirations() {
   const G3 = [['mob', 'MobLand', 'Et la campagne anglaise'], ['us', 'Americana', 'Workwear et western'], ['pont', 'Les deux ensemble', 'Un peu de chaque style']];
   const titre = (k, t, s) => '<h3 class="st style" id="st-l' + k + '">' + T(t) + '<small>' + T(s) + '</small></h3>';
@@ -977,7 +977,7 @@ function vueLook(r) {
       dehors(l.u, T(l.texte ? 'Lire l\'article' : 'Voir les photos') + '<span class="sr">' + T(' : ' + l.t + ', nouvel onglet') + '</span>', 'bt plein') + '<p class="src">' + T('Source : ' + l.s) + '</p>' +
       '<button type="button" class="lien" id="b-copier" data-act="lienboutique" data-u="' + esc(l.u) + '">' + T('Copier l\'adresse de l\'article') + '</button></section>' +
     '<section class="autres"><h3 class="st">' + T('Les pièces') + '<small>' + T('Sous chaque pièce, un modèle des rayons, pas forcément celui de la photo. ' + (!avec ? 'L\'article ne donne pas les couleurs.' : 'La pastille montre la couleur portée' + (sans ? ', quand l\'article la donne.' : '.'))) + '</small></h3>' +
-      l.l.map(([c, n, id, k]) => { const p = id && piece(id); return p ? rangModele(p, n, (k === 'x' ? '' : 'Proche : ') + p.n, '<i class="porte"' + (c ? ' style="--c:' + esc(c) + '"' : '') + '>' + dessin(p.b) + '</i>') : '<p class="choixc absent"><span><b>' + T(n) + '</b><small>' + T('Pas encore dans les rayons') + '</small></span></p>'; }).join('') + '</section></div>' +
+      l.l.map(([c, n, id, k]) => { const p = id && piece(id); return p ? rangModele(p, n, (k === 'x' ? '' : 'Proche : ') + p.n, '<i class="porte"' + (c ? ' style="--c:' + esc(c) + '"' : '') + '>' + dessin(p.b, p.st) + '</i>') : '<p class="choixc absent"><span><b>' + T(n) + '</b><small>' + T('Pas encore dans les rayons') + '</small></span></p>'; }).join('') + '</section></div>' +
     (suiv ? '<a class="suivant" href="#inspirations-' + suiv.id + '"><span>' + T('Suivant : ' + suiv.t) + '</span>' + DROITE + '</a>' : '');
 }
 
@@ -993,8 +993,13 @@ function vuePartager() {
 }
 
 /* ------------------------------------------------------------------ rubrique : plus */
+// les photos sous licence CC BY 2.0 : auteur, titre, lien et retouches à écrire ; les autres (Unsplash, domaine public) ne demandent rien
+const CREDITS = [['Vintage Polo Ralph Lauren jacket, safari pockets', 'Vintage_Polo_Ralph_Lauren_jacket,_safari_pockets.jpg', 'Menswear Market'], ['Limited Edition Barbour by To Ki To', 'Limited_Edition_Barbour_by_To_Ki_To_(11983496123)_(2).jpg', 'Robert Sheie'], ['Polo Ralph Lauren bomber jacket, stone coloured', 'Polo_Ralph_Lauren_bomber_jacket,_stone_coloured.jpg', 'Menswear Market'],
+  ['Polo Ralph Lauren Gun Patch Sweater', 'Polo_Ralph_Lauren_Gun_Patch_Sweater_(13973497074).jpg', 'Robert Sheie'], ['Polo Ralph Lauren, Sport Coat', 'Polo_Ralph_Lauren_-_Sport_Coat.jpg', 'Robert Sheie']];
+const creditsHTML = () => '<details class="carte replie bloc" id="credits"><summary>Crédits photos' + BAS + '</summary><p>' + T('Photos de Robert Sheie et Menswear Market (menswear-market.com), sous licence ') + dehors('https://creativecommons.org/licenses/by/2.0/', 'CC BY 2.0') + T('. Elles sont détourées et retouchées.') + '</p><ul class="lignes">' +
+  CREDITS.map(([t, f, a]) => '<li><span>' + dehors('https://commons.wikimedia.org/wiki/File:' + f, T(t)) + '<small>' + T(a) + '</small></span></li>').join('') + '</ul></details>';
 const vuePlus = () => '<h2 class="titre">Plus</h2><div class="rangs">' + [['#tailles', 'Mes tailles et mon budget', 'Pour voir ce qui te va'], ['#pieces', 'Toutes les pièces', 'Par prix, par marque, dans ta taille ou en promo'], ['#reference', 'Idées de tenues', 'Et des routines de soin, des livres, des objets'],
-  ['#guide', 'Le guide', 'Les marques, leurs histoires, les alternatives'], ['#lexique', 'Le lexique', C.marques.length + ' marques et ' + G.mots.length + ' mots expliqués'], ['#boutiques', 'Les boutiques', 'Les magasins, leur adresse et leur téléphone'], ['#partager', 'Partager la page', 'L\'adresse et le QR code']].map(x => rang(x[0], x[1], x[2])).join('') + '</div>';
+  ['#guide', 'Le guide', 'Les marques, leurs histoires, les alternatives'], ['#lexique', 'Le lexique', C.marques.length + ' marques et ' + G.mots.length + ' mots expliqués'], ['#boutiques', 'Les boutiques', 'Les magasins, leur adresse et leur téléphone'], ['#partager', 'Partager la page', 'L\'adresse et le QR code']].map(x => rang(x[0], x[1], x[2])).join('') + '</div>' + creditsHTML();
 
 /* ------------------------------------------------------------------ affichage */
 const VUES = { rayon: vueRayon, sorte: vueSorte, plus: vuePlus, tenues: vueTenues, piece: vuePiece, pieces: vuePieces, liste: vueListe, tailles: vueTailles, lexique: vueLexique, boutiques: vueBoutiques, guide: vueGuide, rubrique: vueRubrique, partager: vuePartager, recherche: vueRecherche, inspirations: vueInspirations, look: vueLook };

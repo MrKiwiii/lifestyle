@@ -650,3 +650,4 @@ body { letter-spacing: -.012em; -webkit-font-smoothing: antialiased; }
 @media (max-width: 359px) { .styles .chip { padding-inline: 8px; letter-spacing: -.03em; } }
 html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil compte la barre de défilement dans sa largeur */
 @media (min-width: 700px) { .une img { width: clamp(540px, calc((100vh - 480px) * 2.7), min(980px, 100%)); aspect-ratio: 27 / 10; object-position: 50% 0; } } /* la recherche reste visible sur un portable peu haut */
+#credits { margin-top: 28px; } #credits summary { min-height: 56px; }
