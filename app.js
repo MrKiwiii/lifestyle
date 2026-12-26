@@ -505,7 +505,7 @@ if (oubliees.length) RAYONS[2].L.push({ id: 'autres', n: 'Autres', s: oubliees }
 RAYONS.forEach(g => g.L.forEach(x => { RAYON[x.id] = x; }));
 const rayonDe = (b) => Object.values(RAYON).find(x => x.s.includes(b));
 // d'où l'on vient : pour la page d'une sorte, et pour celle d'un modèle (qui peut venir de la page de la sorte)
-const RETOURS = { sorte: null, piece: null };
+const RETOURS = { sorte: null, piece: null, look: null };
 const aVoir = (b) => idsDe(b).map(piece).filter(p => (!ETAT.niveau || p.t === ETAT.niveau) && !souciDe(p));
 const enStock = (S) => somme(S, b => aVoir(b).filter(p => verdict(p).k === 'ok').length);
 // le prix et le stock sont ceux de la page que la tuile ouvre (Americana ou MobLand), jamais ceux de l'autre style
@@ -596,6 +596,7 @@ function vueSorte(r) {
       : rien + '<div class="budgets">' + budgets.map(t => budgetHTML(b, t, st, P)).join('') + '</div>') +
     (k || st ? '' : '<div class="acts"><button type="button" class="bt doux" id="b-duel" data-act="voir" data-k="duel">' + T(VOIR.duel ? 'Revenir aux modèles' : 'Comparer les 3 budgets') + '</button></div>') +
     (st ? '<p class="note">' + T('L\'esprit de la série, pas les pièces exactes des acteurs. ') + '<a href="' + hrefRub('27') + '">' + T('Le style MobLand dans le guide') + '</a></p>' : '') +
+    avecHTML(b, st) +
     (x.acc ? '<p class="note">' + T('Va avec : ') + x.acc.filter(t => TENUE[t]).map(t => '<a href="#' + t + '">' + T(TENUE[t].t) + '</a>').join(', ') + '.</p>' : '') +
     (G.dePiece[b] ? '<div class="rangs">' + rang(hrefRub(G.dePiece[b]), 'Dans le guide : ' + G.titres[G.dePiece[b]], 'Les marques, les alternatives, les prix') + '</div>' : '');
 }
@@ -961,19 +962,30 @@ function vueRubrique(r) {
 /* ------------------------------------------------------------------ inspirations : des looks vus ailleurs (inspirations.js) */
 // chaque look mène aux modèles des rayons ; ni total ni « tout ajouter » : on y prend une pièce, pas une tenue imposée
 const LOOK = Object.create(null); C.looks.forEach(l => { LOOK[l.id] = l; });
-const planche = (l) => '<span class="planche">' + l.l.filter(x => x[2]).map(x => BASE[x[2]]).filter((p, i, L) => L.findIndex(q => q.b === p.b) === i).slice(0, 4).map(p => dessin(p.b, p.st)).join('') + '</span>';
+const piecesLook = (l) => l.l.filter(x => x[2]).map(x => BASE[x[2]]), dePage = (p, b, st) => p.b === b && (p.st || '') === (st || '');
+// b, st : la page d'où l'on regarde le look ; sa pièce passe en premier
+const planche = (l, b, st) => '<span class="planche">' + piecesLook(l).sort((x, y) => dePage(y, b, st) - dePage(x, b, st)).filter((p, i, L) => L.findIndex(q => q.b === p.b) === i).slice(0, 4).map(p => dessin(p.b, p.st)).join('') + '</span>';
+const tuileLook = (l, m, b, st) => '<a class="tuile" id="lk-' + l.id + '" href="#inspirations-' + l.id + '">' + planche(l, b, st) + '<b class="tt">' + T(l.t) + '</b><span class="tm">' + T(m) + '</span></a>';
+// sur la page d'une sorte : les looks où un de ses modèles apparaît, et ce qui l'accompagne ; « les » : la page montre plusieurs modèles
+function avecHTML(b, st) {
+  const L = C.looks.filter(l => piecesLook(l).some(p => dePage(p, b, st)));
+  return !L.length ? '' : '<h3 class="st" id="st-avec">Avec quoi les porter<small>' + T('Dans les tenues d\'Inspirations') + '</small></h3><div class="glisse"><div class="grille looks">' + L.map(l => {
+    const N = [...new Set(piecesLook(l).map(p => p.b).filter(k => k !== b))].slice(0, 3).map(k => BESOIN[k].n.charAt(0).toLowerCase() + BESOIN[k].n.slice(1)), fin = N.pop();
+    return tuileLook(l, fin ? 'Avec ' + (N.length ? N.join(', ') + ' et ' : '') + fin : l.o, b, st);
+  }).join('') + '</div></div>';
+}
 function vueInspirations() {
   const G3 = [['mob', 'MobLand', 'Et la campagne anglaise'], ['us', 'Americana', 'Workwear et western'], ['pont', 'Les deux ensemble', 'Un peu de chaque style']];
   const titre = (k, t, s) => '<h3 class="st style" id="st-l' + k + '">' + T(t) + '<small>' + T(s) + '</small></h3>';
   return '<h2 class="titre">Inspirations</h2><p class="lede">' + T(C.looks.length + ' looks vus dans des films, des séries, des blogs et des magazines. Chacun mène aux modèles des rayons qui s\'en approchent.') + '</p>' +
     '<div class="chips styles" role="group" aria-label="Aller à un style">' + G3.concat([['idees', 'Petites idées']]).map(([k, t]) => '<button type="button" class="chip" id="b-l' + k + '" data-act="style" data-k="l' + k + '">' + T(t) + '</button>').join('') + '</div>' +
-    G3.map(([k, t, s]) => titre(k, t, s) + '<div class="grille looks">' + C.looks.filter(l => l.g === k).map(l => '<a class="tuile" id="lk-' + l.id + '" href="#inspirations-' + l.id + '">' + planche(l) + '<b class="tt">' + T(l.t) + '</b><span class="tm">' + T(l.o) + '</span></a>').join('') + '</div>').join('') +
+    G3.map(([k, t, s]) => titre(k, t, s) + '<div class="grille looks">' + C.looks.filter(l => l.g === k).map(l => tuileLook(l, l.o)).join('') + '</div>').join('') +
     titre('idees', 'Petites idées', 'Un seul détail à changer, dans la tenue ou autour') + [...new Set(C.idees.map(x => x[3]))].map((th, i) => '<section class="carte' + (i ? ' bloc' : '') + '"><h3>' + T(th) + '</h3><ul class="paires deux">' + C.idees.filter(x => x[3] === th).map(([t, u, s]) => '<li><b>' + T(t) + '</b>' + dehors(u, T(s)) + '</li>').join('') + '</ul></section>').join('') +
     '<h3 class="st">Ce qui revient partout</h3><section class="carte">' + paires(C.regles) + '</section>';
 }
 function vueLook(r) {
   const l = LOOK[r.id], suiv = C.looks[C.looks.indexOf(l) + 1], sans = l.l.filter(x => x[2] && !x[0]).length, avec = l.l.some(x => x[0]);
-  return retourHTML({ h: '#inspirations', t: 'Inspirations' }) + '<h2 class="titre">' + T(l.t) + '</h2><p class="lede">' + T(l.o) + '</p><div class="piece vu"><section>' + planche(l) +
+  return retourHTML(RETOURS.look || { h: '#inspirations', t: 'Inspirations' }) + '<h2 class="titre">' + T(l.t) + '</h2><p class="lede">' + T(l.o) + '</p><div class="piece vu"><section>' + planche(l) +
       '<p>' + T(l.p) + '</p><p class="carte douce"><b>' + T('À piquer :') + '</b> ' + T(l.a) + '</p>' + (l.n ? '<p>' + T(l.n) + '</p>' : '') +
       dehors(l.u, T(l.texte ? 'Lire l\'article' : 'Voir les photos') + '<span class="sr">' + T(' : ' + l.t + ', nouvel onglet') + '</span>', 'bt plein') + '<p class="src">' + T('Source : ' + l.s) + '</p>' +
       '<button type="button" class="lien" id="b-copier" data-act="lienboutique" data-u="' + esc(l.u) + '">' + T('Copier l\'adresse de l\'article') + '</button></section>' +
@@ -1046,6 +1058,13 @@ function rendre() {
     if (!r.q || r.q !== enAdresse(Q.q)) { Q.q = r.q ? enClair(r.q) : ''; Q.tout = {}; }
     Q.type = r.type;
   }
+  // d'un vêtement à un look : on met de côté les retours du vêtement, et on les reprend en y revenant, sinon les deux pages se renvoient l'une à l'autre
+  const d = derniere, X = RETOURS.look;
+  if (r.vue === 'look' && !memeRoute(d, r)) {
+    if (!d || !['sorte', 'piece', 'look'].includes(d.vue)) RETOURS.look = null;
+    else if (d.vue === 'sorte' && !(RETOURS.sorte && RETOURS.sorte.h === hashDe(r))) RETOURS.look = { h: hashDe(d), t: nomDe(d), menu: menuDe, avant: Object.assign({}, RETOURS) };
+  } else if (r.vue === 'sorte' && X && X.h === hashDe(r)) { menuDe = X.menu; Object.assign(RETOURS, X.avant); }
+  else if (!['look', 'sorte', 'piece'].includes(r.vue)) RETOURS.look = null;
   if (r.vue === 'sorte') RETOURS.piece = { h: hashDe(r), t: nomDe(r) };
   else if (['rayon', 'tenues', 'pieces', 'liste', 'rubrique', 'recherche', 'look'].includes(r.vue)) { RETOURS.sorte = RETOURS.piece = { h: hashDe(r), t: nomDe(r) }; menuDe = MENU[r.vue] || 'plus'; }
   const actuelle = r.vue === 'sorte' || r.vue === 'piece' ? menuDe : MENU[r.vue] || 'plus';
@@ -1218,7 +1237,7 @@ document.addEventListener('focusout', () => { setTimeout(refaireSiBesoin, 60); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(M.minuteur); vider(); } });
 window.addEventListener('scroll', () => { if (derniere && memeRoute(derniere, route())) HAUTEURS[cleH(derniere)] = window.scrollY; }, { passive: true });
 window.addEventListener('hashchange', () => {
-  const avant = derniere, r = route();
+  const avant = derniere, r = route(), lien = avant && RETOURS[avant.vue];
   if ($('#reglages').open) $('#reglages').close();
   // la recherche est déjà à l'écran (ouverte par la loupe) : on ne la refait pas, pour garder le clavier ouvert
   if (r.vue === 'recherche' && memeRoute(avant, r) && location.hash === Q.vue) return;
@@ -1227,7 +1246,7 @@ window.addEventListener('hashchange', () => {
   if (memeRoute(avant, r) && r.vue !== 'recherche') return;
   if (viser(r)) return;
   if (avant && r.vue === 'sorte' && avant.vue === 'sorte' && avant.id === r.id) return; // d'un style à l'autre, la page ne bouge pas
-  const revient = avant && FOND[r.vue] < FOND[avant.vue];
+  const revient = avant && (lien && lien.h === hashDe(r) || FOND[r.vue] < FOND[avant.vue] && !(avant.vue === 'sorte' && r.vue === 'look'));
   window.scrollTo(0, revient ? HAUTEURS[cleH(r)] || 0 : 0);
 });
 

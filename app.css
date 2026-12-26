@@ -651,3 +651,6 @@ body { letter-spacing: -.012em; -webkit-font-smoothing: antialiased; }
 html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil compte la barre de défilement dans sa largeur */
 @media (min-width: 700px) { .une img { width: clamp(540px, calc((100vh - 480px) * 2.7), min(980px, 100%)); aspect-ratio: 27 / 10; object-position: 50% 0; } } /* la recherche reste visible sur un portable peu haut */
 #credits { margin-top: 28px; } #credits summary { min-height: 56px; }
+/* 26/12/2026 : « Avec quoi les porter », sur la page d’une sorte ; sur téléphone, une bande qui glisse */
+@media (max-width: 699px) { .glisse .looks { display: flex; gap: 12px; } .glisse .looks .tuile { flex: 0 0 43%; } }
+#st-avec + .glisse { margin-bottom: 24px; }
