@@ -508,9 +508,10 @@ const rayonDe = (b) => Object.values(RAYON).find(x => x.s.includes(b));
 const RETOURS = { sorte: null, piece: null };
 const aVoir = (b) => idsDe(b).map(piece).filter(p => (!ETAT.niveau || p.t === ETAT.niveau) && !souciDe(p));
 const enStock = (S) => somme(S, b => aVoir(b).filter(p => verdict(p).k === 'ok').length);
+// le prix et le stock sont ceux de la page que la tuile ouvre (Americana ou MobLand), jamais ceux de l'autre style
 function tuileSorte(b) {
-  const L = aVoir(b), e = etatDe(b), n = enStock([b]);
-  return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b, h: hSorte(b, enMob), t: BESOIN[b].n, ic: dessin(b, enMob), m: L.length ? 'dès ' + eur(Math.min(...L.map(prixDuJour))) + (L.some(promoActive) ? ', en promo' : '') : 'rien avec tes réglages', s: n ? n + ' ' + STOCK : '', d: e ? etatTxt(e) : '' });
+  const V = aVoir(b), L = V.filter(p => !p.st === !(enMob && aMob(b))), e = etatDe(b), n = L.filter(p => verdict(p).k === 'ok').length, bas = L.sort((x, y) => prixDuJour(x) - prixDuJour(y))[0];
+  return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b, h: hSorte(b, enMob), t: BESOIN[b].n, ic: dessin(b, enMob), m: bas ? 'dès ' + eur(prixDuJour(bas)) + (prixDuJour(bas) < bas.p ? ', en promo' : '') : V.length ? 'seulement en ' + (enMob ? 'Americana' : 'MobLand') : 'rien avec tes réglages', s: n ? n + ' ' + STOCK : '', d: e ? etatTxt(e) : '' });
 }
 // les tailles dès la première visite : trois menus, une seule fois, et on peut passer. PASSE est gardé sur l'appareil ; SAISIE : la personne est en train de choisir.
 const CLE_PASSE = 'west-american-tailles', TROIS = [['haut', 'Haut'], ['w', 'Pantalon'], ['pied', 'Pointure']];
