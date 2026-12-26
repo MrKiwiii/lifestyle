@@ -10,7 +10,7 @@ window.CATALOGUE = {
 {"id":"veste","n":"Veste","f":"Vestes","photo":"veste-2","photoMob":"veste-mob","un":"m"},
 {"id":"ceinture","n":"Ceinture","f":"Accessoires","photo":"ceinture-2","un":"p2"},
 {"id":"boots","n":"Boots","f":"Chaussures","un":"m"},
-{"id":"casquette","n":"Casquette","f":"Accessoires","un":"p"},
+{"id":"casquette","n":"Casquette","f":"Accessoires","photo":"casquette-2","photoMob":"casquette","un":"p"},
 {"id":"chaussettes","n":"Chaussettes de boots","f":"Dessous","paires":true,"aide":"Épaisseur moyenne, toute l'année dans les boots.","un":"r"},
 {"id":"chaudes","n":"Chaussettes chaudes","f":"Dessous","paires":true,"apres":"chaussettes","aide":"Pour le froid et les boots. Deux paires qui tournent suffisent.","un":"m3"},
 {"id":"quotidien","n":"Chaussettes de tous les jours","f":"Dessous","paires":true,"apres":"chaussettes","aide":"Pour le bureau, la boutique et les baskets. Compte cinq à sept paires.","un":"m"},
