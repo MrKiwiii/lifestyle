@@ -359,6 +359,13 @@ function historiqueDe(p) {
   // un relevé plus récent que l'historique, venu de la base
   return d && (!der || (d > der[0] && (p.p !== der[1] || promo !== (der[2] || null)))) ? L.concat([[d, p.p, promo]]) : L;
 }
+// le prix d'avant, si celui du jour a baissé d'au moins 10 % depuis le relevé précédent ; seulement un prix encore frais, pour un modèle disponible et pas encore acheté
+function baisseDe(p) {
+  const L = historiqueDe(p), x = L[L.length - 2], a = x ? x[2] || x[1] : 0;
+  return a && prixDuJour(p) <= a * 0.9 && joursDepuis(jourPrix(p)) <= VIEUX && !souciDe(p) && !etatP(p.id) ? a : 0;
+}
+const plusForte = (a, b) => prixDuJour(a) / baisseDe(a) - prixDuJour(b) / baisseDe(b);
+const prixBaisse = (p) => ({ d: eur(prixDuJour(p)), dx: '<s><span class="sr">avant </span>' + esc(eur(baisseDe(p))) + '<span class="sr">, maintenant </span></s>' });
 function suiviHTML(p) {
   // lu : le dernier relevé ; un prix resté le même porte les deux dates
   const c = cibleDe(p.id), L = historiqueDe(p), cle = 'suivi', lu = p.pd || p.v || '', bas = L.reduce((a, x) => { const v = x[2] || x[1]; return !a || v < a[1] ? [x[0], v] : a; }, null);
@@ -525,7 +532,13 @@ function taillesHTML() {
     '</div><p class="ok"><button type="button" class="bt plein" id="ac-ok" data-act="passer">Voir ce qui me va</button><button type="button" class="lien" id="ac-passer" data-act="passer">Passer</button></p></section>';
 }
 const SUITE = { 'S\'habiller': 'De la tête aux pieds.', 'Prendre soin de soi': 'Visage, corps et barbe.', 'Au quotidien': 'Les objets qui servent.' };
-const accueilHTML = () => alertesHTML() + bandeauHTML() + taillesHTML() + RAYONS.map(g => '<h3 class="st duo2">' + T(g.t) + '. <span>' + T(SUITE[g.t]) + '</span></h3><div class="rayons">' + g.L.map(x => '<a id="ra-' + x.id + '" href="#rayon-' + x.id + '">' + dessin(x.s[0]) + '<b>' + T(x.n) + '</b>' + (enStock(x.s) ? '<small>' + enStock(x.s) + ' à ta taille</small>' : '') + '</a>').join('') + '</div>').join('') +
+// les plus fortes baisses, dans le budget choisi ; à une ou deux, rien : le coin aurait l'air vide
+function baissesHTML() {
+  const L = C.pieces.map(x => piece(x.id)).filter(p => (!ETAT.niveau || p.t === ETAT.niveau) && baisseDe(p)).sort(plusForte).slice(0, 6);
+  return L.length < 3 ? '' : '<h3 class="st duo2" id="st-baisse">' + T('Ça a baissé.') + ' <span>' + T('Entre deux relevés.') + '</span></h3><div class="glisse"><div class="grille sortes baisses">' +
+    L.map(p => tuile(Object.assign({ id: 'ba-' + p.id, h: '#piece-' + p.id, ic: dessin(p.b, p.st), t: BESOIN[p.b].n, m: p.n.split(', ')[0] }, prixBaisse(p)))).join('') + '</div></div><p class="suite"><button type="button" class="bt doux" id="b-baisses" data-act="baisses">Tous les prix en baisse</button></p>';
+}
+const accueilHTML = () => alertesHTML() + bandeauHTML() + taillesHTML() + baissesHTML() + RAYONS.map(g => '<h3 class="st duo2">' + T(g.t) + '. <span>' + T(SUITE[g.t]) + '</span></h3><div class="rayons">' + g.L.map(x => '<a id="ra-' + x.id + '" href="#rayon-' + x.id + '">' + dessin(x.s[0]) + '<b>' + T(x.n) + '</b>' + (enStock(x.s) ? '<small>' + enStock(x.s) + ' à ta taille</small>' : '') + '</a>').join('') + '</div>').join('') +
   '<a class="appel" id="ac-insp" href="#inspirations"><span><b>Inspirations</b><small>' + T(C.looks.length + ' looks de films, de séries et de la rue') + '</small></span>' + ['gilet', 'boots'].map(dessin).join('') + '</a>' +
   '<a class="suivant" href="#pieces"><span>' + T('Toutes les pièces, par prix ou en promo') + '</span>' + DROITE + '</a>';
 // la ligne de réglages : le budget, et les tailles qui comptent pour les sortes montrées
@@ -636,7 +649,7 @@ function vuePiece(r) {
 
 /* ------------------------------------------------------------------ rubrique : pièces */
 // q : mots cherchés dans le nom, la marque, la sorte de pièce, la famille et la boutique ; tri : la liste à plat, triée
-const F = { th: '', f: '', taille: false, promo: false, tri: '', q: '' };
+const F = { th: '', f: '', taille: false, promo: false, baisse: false, tri: '', q: '' };
 const TRIS = [['', 'Ordre du guide'], ['prix', 'Prix croissant'], ['prixd', 'Prix décroissant'], ['marque', 'Marque, de A à Z']];
 // thème d'une sorte de pièce : celui de la tenue, de la routine ou de la collection qui la contient
 const THEMES = [['', 'Tout'], ['style', 'Style'], ['soin', 'Soin'], ['mindset', 'Mindset'], ['objets', 'Objets']];
@@ -644,17 +657,17 @@ const THEME = Object.create(null);
 C.tenues.forEach(t => t.propres.concat(t.opt).forEach(b => { THEME[b] = THEME[b] || t.th || 'style'; }));
 const danstheme = (b) => (!F.th || THEME[b] === F.th) && (!F.f || BESOIN[b].f === F.f);
 const motsP = () => nu(F.q).toLowerCase().split(' ').filter(Boolean);
-const filtreP = () => F.taille || F.promo || !!F.tri || motsP().length > 0;
+const filtreP = () => F.taille || F.promo || F.baisse || !!F.tri || motsP().length > 0;
 const texteDeP = (p) => nu([p.n, p.m, BESOIN[p.b].n, BESOIN[p.b].f, boutique(p.s).n].join(' ')).toLowerCase();
 const filtrees = () => {
-  const mots = motsP(), L = C.pieces.map(x => piece(x.id)).filter(p => danstheme(p.b) && (!F.promo || promoActive(p)) && (!F.taille || ['ok', 'doute', 'sans'].includes(verdict(p).k)) && (!mots.length || mots.every(m => texteDeP(p).includes(m))));
-  return F.tri === 'prix' ? L.sort((a, b) => prixDuJour(a) - prixDuJour(b)) : F.tri === 'prixd' ? L.sort((a, b) => prixDuJour(b) - prixDuJour(a)) : F.tri === 'marque' ? L.sort((a, b) => String(a.m || a.n).localeCompare(String(b.m || b.n), 'fr')) : L;
+  const mots = motsP(), L = C.pieces.map(x => piece(x.id)).filter(p => danstheme(p.b) && (!F.promo || promoActive(p)) && (!F.baisse || baisseDe(p)) && (!F.taille || ['ok', 'doute', 'sans'].includes(verdict(p).k)) && (!mots.length || mots.every(m => texteDeP(p).includes(m))));
+  return F.tri === 'prix' ? L.sort((a, b) => prixDuJour(a) - prixDuJour(b)) : F.tri === 'prixd' ? L.sort((a, b) => prixDuJour(b) - prixDuJour(a)) : F.tri === 'marque' ? L.sort((a, b) => String(a.m || a.n).localeCompare(String(b.m || b.n), 'fr')) : F.baisse ? L.sort(plusForte) : L;
 };
 const besoinsFiltres = () => C.besoins.filter(b => danstheme(b.id));
 function grillePieces() {
   if (!filtreP()) return '<div class="grille">' + besoinsFiltres().map(b => { const P = CHOIX[b.id].map(c => piece(b.id + '-' + c).p), e = etatDe(b.id); return tuile({ cl: e ? 'a-toi' : '', id: 'n-' + b.id, h: hSorte(b.id, enMob), t: b.n, ic: dessin(b.id, enMob), m: entre(Math.min(...P), Math.max(...P)), d: e ? etatTxt(e) : P.length > 3 ? P.length + ' choix' : '' }); }).join('') + '</div>';
   const L = filtrees();
-  return L.length ? '<div class="grille">' + L.map(p => tuile(Object.assign({ id: 'f-' + p.id, h: '#piece-' + p.b + '-' + p.c, t: p.n, m: BESOIN[p.b].n, s: mentionDe(p) }, prixTuile(p)))).join('') + '</div>' : '<p class="vide">' + T(motsP().length ? 'Aucune pièce pour « ' + F.q.trim() + ' » avec ces filtres. Essaie un mot plus court, ou choisis « Tout ».' : 'Aucune pièce avec ces filtres. Retire « Dans ma taille » ou change de famille.') + '</p>';
+  return L.length ? '<div class="grille">' + L.map(p => tuile(Object.assign({ id: 'f-' + p.id, h: '#piece-' + p.b + '-' + p.c, t: p.n, m: BESOIN[p.b].n, s: mentionDe(p) }, F.baisse ? prixBaisse(p) : prixTuile(p)))).join('') + '</div>' : '<p class="vide">' + T(motsP().length ? 'Aucune pièce pour « ' + F.q.trim() + ' » avec ces filtres. Essaie un mot plus court, ou choisis « Tout ».' : 'Aucune pièce avec ces filtres. Retire « Dans ma taille » ou change de famille.') + '</p>';
 }
 const comptePieces = () => T(filtreP() ? filtrees().length + ' pièces sur ' + C.pieces.length : besoinsFiltres().length + ' sortes de pièces, ' + somme(besoinsFiltres(), b => CHOIX[b.id].length) + ' choix');
 function vuePieces() {
@@ -665,7 +678,7 @@ function vuePieces() {
     '<label class="choixb"><span class="sr">Trier les pièces</span><span class="cb" aria-hidden="true">' + T(tri[1]) + BAS + '</span><select id="s-tri">' + TRIS.map(x => '<option value="' + x[0] + '"' + (x[0] === F.tri ? ' selected' : '') + '>' + T(x[1]) + '</option>').join('') + '</select></label></div>' +
     '<div class="themes" role="group" aria-label="Thème">' + THEMES.map(([k, nom]) => '<button type="button" id="f-th-' + (k || 'tout') + '" data-act="theme" data-v="' + k + '" aria-pressed="' + (F.th === k) + '">' + nom + '</button>').join('') + '</div>' +
     (fam.length > 1 ? '<div class="glisse"><div class="chips" role="group" aria-label="Famille">' + [''].concat(fam).map(f => '<button type="button" class="chip" id="f-f-' + (f ? sansAccent(f) : 'tout') + '" data-act="famille" data-v="' + esc(f) + '" aria-pressed="' + (F.f === f) + '">' + (f || 'Tout') + '</button>').join('') + '</div></div>' : '') +
-    '<div class="chips bascules" role="group" aria-label="Filtrer"><button type="button" class="chip" id="f-taille" data-act="filtre" data-k="taille" aria-pressed="' + F.taille + '">Dans ma taille</button><button type="button" class="chip" id="f-promo" data-act="filtre" data-k="promo" aria-pressed="' + F.promo + '">En promo</button></div>' +
+    '<div class="chips bascules" role="group" aria-label="Filtrer"><button type="button" class="chip" id="f-taille" data-act="filtre" data-k="taille" aria-pressed="' + F.taille + '">Dans ma taille</button><button type="button" class="chip" id="f-promo" data-act="filtre" data-k="promo" aria-pressed="' + F.promo + '">En promo</button><button type="button" class="chip" id="f-baisse" data-act="filtre" data-k="baisse" aria-pressed="' + F.baisse + '">En baisse</button></div>' +
     '<p class="compte" id="compte" aria-live="polite">' + comptePieces() + '</p><div id="gp">' + grillePieces() + '</div>';
 }
 
@@ -1067,6 +1080,7 @@ function rendre() {
   else if (!['look', 'sorte', 'piece'].includes(r.vue)) RETOURS.look = null;
   if (r.vue === 'sorte') RETOURS.piece = { h: hashDe(r), t: nomDe(r) };
   else if (['rayon', 'tenues', 'pieces', 'liste', 'rubrique', 'recherche', 'look'].includes(r.vue)) { RETOURS.sorte = RETOURS.piece = { h: hashDe(r), t: nomDe(r) }; menuDe = MENU[r.vue] || 'plus'; }
+  if (r.vue === 'recherche') F.baisse = false; // choisi depuis l'accueil : « Toutes les pièces » les remontre toutes
   const actuelle = r.vue === 'sorte' || r.vue === 'piece' ? menuDe : MENU[r.vue] || 'plus';
   document.querySelectorAll('.rubriques a').forEach(x => { if (x.dataset.menu === actuelle) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   vue.innerHTML = VUES[r.vue](r);
@@ -1150,6 +1164,7 @@ const GESTES = {
   theme: (d) => { F.th = d.v; F.f = ''; rendre(); },
   famille: (d) => { F.f = d.v; rendre(); },
   filtre: (d) => { F[d.k] = !F[d.k]; rendre(); },
+  baisses: () => { Object.assign(F, { th: '', f: '', taille: false, promo: false, baisse: true, tri: '', q: '' }); location.hash = '#pieces'; },
   adresse: () => {
     const repli = () => { try { getSelection().selectAllChildren($('#adresse')); } catch (e) { /* sélection impossible */ } annoncer('Adresse sélectionnée : copie-la à la main'); };
     try { navigator.clipboard.writeText(C.adresse).then(() => annoncer('Adresse copiée'), repli); } catch (e) { repli(); }

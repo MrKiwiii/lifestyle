@@ -654,3 +654,9 @@ html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil comp
 /* 26/12/2026 : « Avec quoi les porter », sur la page d’une sorte ; sur téléphone, une bande qui glisse */
 @media (max-width: 699px) { .glisse .looks { display: flex; gap: 12px; } .glisse .looks .tuile { flex: 0 0 43%; } }
 #st-avec + .glisse { margin-bottom: 24px; }
+/* 26/12/2026 : « Ça a baissé », à l’accueil ; sur téléphone, une bande qui glisse */
+.baisses .tuile { position: relative; } /* retient le texte caché des prix, qui sinon élargit la page */
+.baisses .tb { gap: 2px; } .baisses .td { font-size: 17px; font-weight: 600; text-align: center; } .baisses .td s { font-weight: 400; } .tuile .td s { text-align: inherit; }
+.glisse + .suite { justify-content: center; margin-top: 18px; }
+@media (max-width: 699px) { .glisse .baisses { display: flex; gap: 12px; } .glisse .baisses .tuile { flex: 0 0 40%; } }
+@media (min-width: 1000px) { .grille.baisses { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; } }
