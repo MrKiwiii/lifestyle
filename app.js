@@ -505,6 +505,7 @@ const RAYONS = [
   ['Au quotidien', [['son', 'Son et recharge', 'casque ecouteurs enceinte batterie chargeur'], ['maison', 'Maison et bureau', 'lampe mug peignoir chaussons support-pc sous-main carnet stylo'], ['sommeil', 'Sommeil', 'reveil oreiller masque-nuit bouchons'], ['entretien', 'Entretien des habits', 'brosse graisse-cuir embauchoirs defroisseur anti-bouloches cintres'], ['voyage', 'Voyage et poche', 'valise trousse couteau parapluie gourde carnet stylo'],
     ['livres', 'Livres', C.besoins.filter(b => /^(Habitudes|Productivité|Argent)$/.test(b.f)).map(b => b.id).join(' ')]]]
 ].map(([t, L]) => ({ t, L: L.map(([id, n, s]) => ({ id, n, s: s.split(' ').filter(b => BESOIN[b]) })) }));
+const ORDRE_RAYONS = ['visage', 'corps', 'barbe']; // ces rayons mènent à « Dans quel ordre ? »
 const RAYON = Object.create(null);
 // une sorte ajoutée plus tard au catalogue et oubliée ici reste trouvable
 const oubliees = C.besoins.map(b => b.id).filter(b => !RAYONS.some(g => g.L.some(x => x.s.includes(b))));
@@ -512,7 +513,7 @@ if (oubliees.length) RAYONS[2].L.push({ id: 'autres', n: 'Autres', s: oubliees }
 RAYONS.forEach(g => g.L.forEach(x => { RAYON[x.id] = x; }));
 const rayonDe = (b) => Object.values(RAYON).find(x => x.s.includes(b));
 // d'où l'on vient : pour la page d'une sorte, et pour celle d'un modèle (qui peut venir de la page de la sorte)
-const RETOURS = { sorte: null, piece: null, look: null };
+const RETOURS = { sorte: null, piece: null, look: null, ordre: null };
 const aVoir = (b) => idsDe(b).map(piece).filter(p => (!ETAT.niveau || p.t === ETAT.niveau) && !souciDe(p));
 const enStock = (S) => somme(S, b => aVoir(b).filter(p => verdict(p).k === 'ok').length);
 // le prix et le stock sont ceux de la page que la tuile ouvre (Americana ou MobLand), jamais ceux de l'autre style
@@ -551,7 +552,7 @@ function reglageHTML(sortes) {
 }
 function vueRayon(r) {
   const x = RAYON[r.id];
-  return retourHTML({ h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">' + T(x.n) + '</h2>' + reglageHTML(x.s) + '<div class="grille sortes">' + x.s.map(tuileSorte).join('') + '</div>';
+  return retourHTML({ h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">' + T(x.n) + '</h2>' + (ORDRE_RAYONS.includes(r.id) ? versOrdre() : '') + reglageHTML(x.s) + '<div class="grille sortes">' + x.s.map(tuileSorte).join('') + '</div>';
 }
 
 /* ------------------------------------------------------------------ une sorte de pièce : chaque budget avec un modèle visible et les autres repliés, pareil en Americana et en MobLand */
@@ -613,6 +614,25 @@ function vueSorte(r) {
     (x.acc ? '<p class="note">' + T('Va avec : ') + x.acc.filter(t => TENUE[t]).map(t => '<a href="#' + t + '">' + T(TENUE[t].t) + '</a>').join(', ') + '.</p>' : '') +
     (G.dePiece[b] ? '<div class="rangs">' + rang(hrefRub(G.dePiece[b]), 'Dans le guide : ' + G.titres[G.dePiece[b]], 'Les marques, les alternatives, les prix') + '</div>' : '');
 }
+
+/* ------------------------------------------------------------------ dans quel ordre mettre les soins */
+// [id, titre, précision, [[sorte, geste], …], remarque] ; ordre et rasage : conseils de l'American Academy of Dermatology (liens dans SOURCES_ORDRE)
+const ORDRE = [
+  ['matin', 'Le matin', 'Visage', [['nettoyant', 'Sur peau humide. Rince à l\'eau tiède et sèche en tapotant.'], ['serum', 'Trois ou quatre gouttes, sur peau bien sèche.'], ['yeux', 'Une noisette par œil, tapotée du bout de l\'annulaire.'], ['creme', 'Sur tout le visage et le cou.'], ['levres', 'Maintenant, puis quand tu en as besoin.'], ['solaire', 'Toujours en dernier : deux doigts de produit, même en hiver.']],
+    'Tu te rases ? Fais-le après le nettoyant. Si le sérum pique ensuite, garde-le pour les jours sans rasage.'],
+  ['soir', 'Le soir', 'Visage', [['nettoyant', 'Pour enlever la crème solaire et la saleté de la journée.'], ['yeux', 'Le même geste que le matin.'], ['creme', 'Sur tout le visage et le cou.'], ['levres', 'Une couche épaisse avant de dormir.']],
+    'Ni sérum vitamine C ni protection solaire : ils servent le matin.'],
+  ['douche', 'La douche', 'Corps et cheveux', [['tondeuse-corps', 'Avant la douche, sur peau sèche. Seulement quand tu en as besoin.'], ['shampoing', 'Deux ou trois fois par semaine. Laisse poser deux à trois minutes, puis rince.'], ['douche', 'À l\'eau tiède plutôt que chaude.'], ['gommage', 'Une ou deux fois par semaine, en petits cercles. Pas le jour de la tondeuse.'], ['lait-corps', 'Juste après, sur peau encore un peu humide.'], ['deodorant', 'Sur peau propre et bien sèche, le soir de préférence.'], ['parfum', 'En dernier, sur le cou ou les poignets, sans frotter.']]],
+  ['rasage', 'Le rasage', 'Après la douche, la peau est plus souple', [['gel-raser', 'Sur peau mouillée à l\'eau chaude. Attends une minute.'], ['rasoir', 'Dans le sens du poil. Rince la lame à chaque passage.'], ['apres-rasage', 'Rince à l\'eau froide, sèche en tapotant, puis applique.'], ['creme', 'Ensuite, reprends la routine du matin ou du soir.']]],
+  ['barbe', 'La barbe', 'Si tu la gardes', [['tondeuse-barbe', 'Sur barbe sèche et peignée. Commence long.'], ['huile-barbe', 'Après la crème : trois ou quatre gouttes, jusqu\'à la peau.'], ['peigne-barbe', 'Dans le sens des poils, pour répartir l\'huile.']]]
+];
+const SOURCES_ORDRE = [['L\'ordre des soins', 'https://www.aad.org/public/everyday-care/skin-care-basics/care/apply-skin-care-certain-order'], ['Le rasage', 'https://www.aad.org/public/everyday-care/skin-care-basics/hair/how-to-shave']];
+const versOrdre = () => '<div class="rangs">' + rang('#ordre', 'Dans quel ordre les mettre ?', 'Matin, soir, douche et rasage') + '</div>';
+const vueOrdre = () => retourHTML(RETOURS.ordre || { h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">Dans quel ordre ?</h2><p class="lede">' + T('Du plus liquide au plus épais, et la protection solaire toujours en dernier.') + '</p>' +
+  '<div class="chips routines" role="group" aria-label="Aller à une routine">' + ORDRE.map(([k, t]) => '<button type="button" class="chip" id="b-o' + k + '" data-act="style" data-k="o' + k + '">' + T(t) + '</button>').join('') + '</div>' +
+  '<p class="carte douce"><b>' + T('Pour commencer :') + '</b> ' + T('nettoyant, crème et protection solaire suffisent. Trop de produits à la fois peuvent irriter la peau. Ajoute-les un par un.') + '</p>' +
+  ORDRE.map(([k, t, s, L, n]) => '<section><h3 class="st style" id="st-o' + k + '">' + T(t) + '<small>' + T(s) + '</small></h3><ol class="ordre">' + L.map(([b, g], i) => '<li>' + rang('#piece-' + b, BESOIN[b].n, g, '', '<i class="num" aria-hidden="true">' + (i + 1) + '</i>' + dessin(b)) + '</li>').join('') + '</ol>' + (n ? '<p class="note">' + T(n) + '</p>' : '') + '</section>').join('') +
+  '<p class="note">' + T('Si un produit brûle ou si ta peau reste rouge, arrête-le et demande à un médecin. Sources, en anglais : ') + SOURCES_ORDRE.map(([t, u]) => dehors(u, T(t))).join(', ') + '.</p>';
 
 /* ------------------------------------------------------------------ un modèle : tailles, suivi du prix, achat */
 const ouverts = new Set();
@@ -1028,7 +1048,7 @@ const vuePlus = () => '<h2 class="titre">Plus</h2><div class="rangs">' + [['#tai
   ['#guide', 'Le guide', 'Les marques, leurs histoires, les alternatives'], ['#lexique', 'Le lexique', C.marques.length + ' marques et ' + G.mots.length + ' mots expliqués'], ['#boutiques', 'Les boutiques', 'Les magasins, leur adresse et leur téléphone'], ['#partager', 'Partager la page', 'L\'adresse et le QR code']].map(x => rang(x[0], x[1], x[2])).join('') + '</div>' + creditsHTML();
 
 /* ------------------------------------------------------------------ affichage */
-const VUES = { rayon: vueRayon, sorte: vueSorte, plus: vuePlus, tenues: vueTenues, piece: vuePiece, pieces: vuePieces, liste: vueListe, tailles: vueTailles, lexique: vueLexique, boutiques: vueBoutiques, guide: vueGuide, rubrique: vueRubrique, partager: vuePartager, recherche: vueRecherche, inspirations: vueInspirations, look: vueLook };
+const VUES = { rayon: vueRayon, sorte: vueSorte, plus: vuePlus, tenues: vueTenues, piece: vuePiece, pieces: vuePieces, liste: vueListe, tailles: vueTailles, lexique: vueLexique, boutiques: vueBoutiques, guide: vueGuide, rubrique: vueRubrique, partager: vuePartager, recherche: vueRecherche, inspirations: vueInspirations, look: vueLook, ordre: vueOrdre };
 function route() {
   let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse illisible */ }
   if (TENUE[h]) return { vue: 'tenues', id: h };
@@ -1046,16 +1066,16 @@ function route() {
   if (/^inspirations/.test(h)) return { vue: 'inspirations' };
   if (h === 'lexique-mots') return { vue: 'lexique', id: 'mots' };
   if (h === 'marques' || h === 'lexique') return { vue: 'lexique', id: 'marques' };
-  return ['pieces', 'liste', 'tailles', 'guide', 'partager', 'plus'].includes(h) ? { vue: h } : { vue: 'recherche', q: '', type: '' };
+  return ['pieces', 'liste', 'tailles', 'guide', 'partager', 'plus', 'ordre'].includes(h) ? { vue: h } : { vue: 'recherche', q: '', type: '' };
 }
 const memeRoute = (a, b) => !!a && !!b && a.vue === b.vue && (a.id || '') === (b.id || '') && (a.c || '') === (b.c || '') && (a.n || '') === (b.n || '') && (a.st || '') === (b.st || '');
 const hashDe = (r) => r.vue === 'recherche' ? hashCherche(Q.q, Q.type) : '#' + (r.vue === 'tenues' ? r.id : r.vue === 'piece' ? 'piece-' + r.id + '-' + r.c : r.vue === 'sorte' ? hSorte(r.id, r.st).slice(1) : r.vue === 'rayon' ? 'rayon-' + r.id : r.vue === 'rubrique' ? 'guide-' + r.id : r.vue === 'look' ? 'inspirations-' + r.id : r.vue === 'lexique' && r.id === 'mots' ? 'lexique-mots' : r.vue);
 const cleH = (r) => r.vue === 'recherche' ? '#recherche' : hashDe(r);
-const nomDe = (r) => r.vue === 'tenues' ? TENUE[r.id].t : r.vue === 'rubrique' ? RUB[r.id].t : r.vue === 'look' ? LOOK[r.id].t : r.vue === 'rayon' ? RAYON[r.id].n : r.vue === 'sorte' ? BESOIN[r.id].n : r.vue === 'recherche' ? (enAdresse(Q.q) ? 'Recherche' : 'Tous les rayons') : { pieces: 'Toutes les pièces', liste: 'Ma liste', tailles: 'Mes tailles', lexique: 'Lexique', boutiques: 'Boutiques', guide: 'Le guide', partager: 'Partager', inspirations: 'Inspirations', plus: 'Plus' }[r.vue];
+const nomDe = (r) => r.vue === 'tenues' ? TENUE[r.id].t : r.vue === 'rubrique' ? RUB[r.id].t : r.vue === 'look' ? LOOK[r.id].t : r.vue === 'rayon' ? RAYON[r.id].n : r.vue === 'sorte' ? BESOIN[r.id].n : r.vue === 'recherche' ? (enAdresse(Q.q) ? 'Recherche' : 'Tous les rayons') : { pieces: 'Toutes les pièces', liste: 'Ma liste', tailles: 'Mes tailles', lexique: 'Lexique', boutiques: 'Boutiques', guide: 'Le guide', partager: 'Partager', inspirations: 'Inspirations', plus: 'Plus', ordre: 'Dans quel ordre ?' }[r.vue];
 // à quelle profondeur est une vue : en remontant, on retrouve la liste où on l'avait laissée
-const FOND = { recherche: 0, liste: 0, plus: 0, rayon: 1, pieces: 1, tenues: 1, guide: 1, lexique: 1, boutiques: 1, partager: 1, tailles: 1, inspirations: 0, look: 2, rubrique: 2, sorte: 3, piece: 4 };
+const FOND = { recherche: 0, liste: 0, plus: 0, rayon: 1, pieces: 1, tenues: 1, guide: 1, lexique: 1, boutiques: 1, partager: 1, tailles: 1, inspirations: 0, look: 2, rubrique: 2, ordre: 2, sorte: 3, piece: 4 };
 // l'entrée du menu à marquer ; une pièce suit la page d'où l'on vient
-const MENU = { recherche: 'accueil', rayon: 'accueil', pieces: 'accueil', liste: 'liste', inspirations: 'inspirations', look: 'inspirations' };
+const MENU = { recherche: 'accueil', rayon: 'accueil', ordre: 'accueil', pieces: 'accueil', liste: 'liste', inspirations: 'inspirations', look: 'inspirations' };
 let derniere = null, aRefaire = false, menuDe = 'accueil';
 const HAUTEURS = {}; // où l'on en était dans chaque liste, pour y revenir depuis une pièce
 const saisie = () => { const a = document.activeElement; return !!a && ($('#vue').contains(a) || $('#reglages').contains(a)) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
@@ -1078,8 +1098,10 @@ function rendre() {
     else if (d.vue === 'sorte' && !(RETOURS.sorte && RETOURS.sorte.h === hashDe(r))) RETOURS.look = { h: hashDe(d), t: nomDe(d), menu: menuDe, avant: Object.assign({}, RETOURS) };
   } else if (r.vue === 'sorte' && X && X.h === hashDe(r)) { menuDe = X.menu; Object.assign(RETOURS, X.avant); }
   else if (!['look', 'sorte', 'piece'].includes(r.vue)) RETOURS.look = null;
+  // le guide des soins revient au rayon d'où l'on vient, même après avoir ouvert un produit
+  if (r.vue === 'ordre' && d && !['ordre', 'sorte', 'piece'].includes(d.vue)) RETOURS.ordre = d.vue === 'rayon' ? { h: hashDe(d), t: nomDe(d) } : null;
   if (r.vue === 'sorte') RETOURS.piece = { h: hashDe(r), t: nomDe(r) };
-  else if (['rayon', 'tenues', 'pieces', 'liste', 'rubrique', 'recherche', 'look'].includes(r.vue)) { RETOURS.sorte = RETOURS.piece = { h: hashDe(r), t: nomDe(r) }; menuDe = MENU[r.vue] || 'plus'; }
+  else if (['rayon', 'tenues', 'pieces', 'liste', 'rubrique', 'recherche', 'look', 'ordre'].includes(r.vue)) { RETOURS.sorte = RETOURS.piece = { h: hashDe(r), t: nomDe(r) }; menuDe = MENU[r.vue] || 'plus'; }
   if (r.vue === 'recherche') F.baisse = false; // choisi depuis l'accueil : « Toutes les pièces » les remontre toutes
   const actuelle = r.vue === 'sorte' || r.vue === 'piece' ? menuDe : MENU[r.vue] || 'plus';
   document.querySelectorAll('.rubriques a').forEach(x => { if (x.dataset.menu === actuelle) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
@@ -1156,6 +1178,7 @@ const GESTES = {
   essai: (d) => { $('#q-tout').value = d.q; majRecherche(d.q); },
   sorte: (d) => { Q.type = d.v; $('#zone-q').innerHTML = resultatsHTML(); noterRecherche(); const el = document.getElementById('qt-' + (d.v || 'tout')); if (el) el.focus({ preventScroll: true }); },
   toutvoir: (d) => { Q.tout[d.v] = true; $('#zone-q').innerHTML = resultatsHTML(); },
+  style: (d) => defiler(document.getElementById('st-' + d.k)),
   lettre: (d) => {
     const el = document.getElementById('m-' + d.l);
     if (el) defiler(el);

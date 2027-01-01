@@ -660,3 +660,6 @@ html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil comp
 .glisse + .suite { justify-content: center; margin-top: 18px; }
 @media (max-width: 699px) { .glisse .baisses { display: flex; gap: 12px; } .glisse .baisses .tuile { flex: 0 0 40%; } }
 @media (min-width: 1000px) { .grille.baisses { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; } }
+/* dans quel ordre mettre les soins : des étapes numérotées */
+.ordre { margin: 0; padding: 0; list-style: none; } .ordre li + li { border-top: 1px solid var(--trait); } .routines { justify-content: center; margin: 18px 0; } .ordre .choixc { padding-inline: 0; border-radius: 0; background: none; } .ordre .choixc > span { flex: 1; min-width: 0; } .ordre .choixc small { display: block; margin-top: 2px; line-height: 1.35; } .ordre .num { flex: none; width: 1.1em; font: 600 22px var(--titres); font-style: normal; } .ordre .des { flex: none; width: 52px; height: 52px; }
+.titre + .rangs { margin-bottom: 14px; }
