@@ -97,7 +97,7 @@ const niveauDe = (p) => p.c === p.t ? NIVEAU[p.t] : { r: 'Haut de gamme', m: NIV
 /* ------------------------------------------------------------------ état enregistré */
 // v 2 (22/12/2026) : garde = les modèles gardés avec le cœur, { 'boots-r': true } ; niveau = le budget réglé (r, m, p ou '') ; etat et paye se notent par modèle.
 // tenues ne sert plus qu'à convertir une liste d'avant.
-const DEFAUT = { v: 2, garde: {}, niveau: '', tenues: {}, choix: {}, etat: {}, paye: {}, opt: {}, tailles: {}, mesures: {}, budget: null, cibles: {} };
+const DEFAUT = { v: 2, garde: {}, niveau: '', tenues: {}, choix: {}, etat: {}, paye: {}, opt: {}, tailles: {}, mesures: {}, budget: null, cibles: {}, soins: {} };
 // PROPRIO : la page appartient à la personne qui regarde. SUPPOSEES : tailles supposées par le guide, lues dans la base
 // (prive/tailles, réservé à la propriétaire) : elles ne sont pas dans le code, car la page peut être partagée.
 let PROPRIO = false, SUPPOSEES = {}, INSTALLABLE = false;
@@ -513,7 +513,7 @@ if (oubliees.length) RAYONS[2].L.push({ id: 'autres', n: 'Autres', s: oubliees }
 RAYONS.forEach(g => g.L.forEach(x => { RAYON[x.id] = x; }));
 const rayonDe = (b) => Object.values(RAYON).find(x => x.s.includes(b));
 // d'où l'on vient : pour la page d'une sorte, et pour celle d'un modèle (qui peut venir de la page de la sorte)
-const RETOURS = { sorte: null, piece: null, look: null, ordre: null };
+const RETOURS = { sorte: null, piece: null, look: null, ordre: null, soins: null };
 const aVoir = (b) => idsDe(b).map(piece).filter(p => (!ETAT.niveau || p.t === ETAT.niveau) && !souciDe(p));
 const enStock = (S) => somme(S, b => aVoir(b).filter(p => verdict(p).k === 'ok').length);
 // le prix et le stock sont ceux de la page que la tuile ouvre (Americana ou MobLand), jamais ceux de l'autre style
@@ -539,7 +539,7 @@ function baissesHTML() {
   return L.length < 3 ? '' : '<h3 class="st duo2" id="st-baisse">' + T('Ça a baissé.') + ' <span>' + T('Entre deux relevés.') + '</span></h3><div class="glisse"><div class="grille sortes baisses">' +
     L.map(p => tuile(Object.assign({ id: 'ba-' + p.id, h: '#piece-' + p.id, ic: dessin(p.b, p.st), t: BESOIN[p.b].n, m: p.n.split(', ')[0] }, prixBaisse(p)))).join('') + '</div></div><p class="suite"><button type="button" class="bt doux" id="b-baisses" data-act="baisses">Tous les prix en baisse</button></p>';
 }
-const accueilHTML = () => alertesHTML() + bandeauHTML() + taillesHTML() + baissesHTML() + RAYONS.map(g => '<h3 class="st duo2">' + T(g.t) + '. <span>' + T(SUITE[g.t]) + '</span></h3><div class="rayons">' + g.L.map(x => '<a id="ra-' + x.id + '" href="#rayon-' + x.id + '">' + dessin(x.s[0]) + '<b>' + T(x.n) + '</b>' + (enStock(x.s) ? '<small>' + enStock(x.s) + ' à ta taille</small>' : '') + '</a>').join('') + '</div>').join('') +
+const accueilHTML = () => alertesHTML() + alerteSoins() + bandeauHTML() + taillesHTML() + baissesHTML() + RAYONS.map(g => '<h3 class="st duo2">' + T(g.t) + '. <span>' + T(SUITE[g.t]) + '</span></h3><div class="rayons">' + g.L.map(x => '<a id="ra-' + x.id + '" href="#rayon-' + x.id + '">' + dessin(x.s[0]) + '<b>' + T(x.n) + '</b>' + (enStock(x.s) ? '<small>' + enStock(x.s) + ' à ta taille</small>' : '') + '</a>').join('') + '</div>').join('') +
   '<a class="appel" id="ac-insp" href="#inspirations"><span><b>Inspirations</b><small>' + T(C.looks.length + ' looks de films, de séries et de la rue') + '</small></span>' + ['gilet', 'boots'].map(dessin).join('') + '</a>' +
   '<a class="suivant" href="#pieces"><span>' + T('Toutes les pièces, par prix ou en promo') + '</span>' + DROITE + '</a>';
 // la ligne de réglages : le budget, et les tailles qui comptent pour les sortes montrées
@@ -552,7 +552,7 @@ function reglageHTML(sortes) {
 }
 function vueRayon(r) {
   const x = RAYON[r.id];
-  return retourHTML({ h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">' + T(x.n) + '</h2>' + (ORDRE_RAYONS.includes(r.id) ? versOrdre() : '') + reglageHTML(x.s) + '<div class="grille sortes">' + x.s.map(tuileSorte).join('') + '</div>';
+  return retourHTML({ h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">' + T(x.n) + '</h2>' + (ORDRE_RAYONS.includes(r.id) ? versOrdre() + versSoins() : '') + reglageHTML(x.s) + '<div class="grille sortes">' + x.s.map(tuileSorte).join('') + '</div>';
 }
 
 /* ------------------------------------------------------------------ une sorte de pièce : chaque budget avec un modèle visible et les autres repliés, pareil en Americana et en MobLand */
@@ -633,6 +633,49 @@ const vueOrdre = () => retourHTML(RETOURS.ordre || { h: '#accueil', t: 'Tous les
   '<p class="carte douce"><b>' + T('Pour commencer :') + '</b> ' + T('nettoyant, crème et protection solaire suffisent. Trop de produits à la fois peuvent irriter la peau. Ajoute-les un par un.') + '</p>' +
   ORDRE.map(([k, t, s, L, n]) => '<section><h3 class="st style" id="st-o' + k + '">' + T(t) + '<small>' + T(s) + '</small></h3><ol class="ordre">' + L.map(([b, g], i) => '<li>' + rang('#piece-' + b, BESOIN[b].n, g, '', '<i class="num" aria-hidden="true">' + (i + 1) + '</i>' + dessin(b)) + '</li>').join('') + '</ol>' + (n ? '<p class="note">' + T(n) + '</p>' : '') + '</section>').join('') +
   '<p class="note">' + T('Si un produit brûle ou si ta peau reste rouge, arrête-le et demande à un médecin. Sources, en anglais : ') + SOURCES_ORDRE.map(([t, u]) => dehors(u, T(t))).join(', ') + '.</p>';
+
+/* ------------------------------------------------------------------ mes produits de soin : ouverts quand, finis quand */
+// ETAT.soins : par sorte, { o: jour d'ouverture ou null (fini), d: durée prévue en jours (j : elle a été mesurée), m: mois de garde une fois ouvert }. Privé, comme la liste.
+// durées de départ, en jours : des estimations pour un format courant ; « Fini » les remplace par la durée vraiment mesurée
+const DUREES = { creme: 60, nettoyant: 90, serum: 60, solaire: 30, yeux: 90, levres: 90, parfum: 365, douche: 30, deodorant: 60, gommage: 90, 'lait-corps': 60, mains: 60, 'gel-raser': 90, 'apres-rasage': 120, 'huile-barbe': 120, shampoing: 90, coiffant: 120 };
+const GARDES = [3, 6, 9, 12, 18, 24, 36], BIENTOT = 14;
+const SOINS = Object.keys(DUREES).filter(b => BESOIN[b]);
+const plusJours = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
+const plusMois = (s, n) => { const d = new Date(s + 'T12:00'), j = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== j) d.setDate(0); return iso(d); };
+const duree = (n) => n < 14 ? pl(n, 'jour', 'jours') : n < 60 ? Math.round(n / 7) + ' semaines' : Math.round(n / 30.4) + ' mois';
+function soinDe(b) {
+  const x = ETAT.soins[b]; if (!estObjet(x) || !SOINS.includes(b)) return null;
+  const d = x.d >= 1 && x.d <= 1100 ? Math.round(x.d) : DUREES[b], m = GARDES.includes(x.m) ? x.m : b === 'serum' ? 6 : 12, s = { b, d, m, o: estIso(x.o) ? x.o : null, mien: idsDe(b).find(etatP) };
+  if (!s.o) return Object.assign(s, { k: 'fini', x: 'Fini' + (x.j ? ' : il a duré ' + duree(d) : '') });
+  const fin = plusJours(s.o, d), perime = plusMois(s.o, m), rf = -joursDepuis(fin), rp = -joursDepuis(perime);
+  s.reste = Math.min(rf, rp);
+  return Object.assign(s, rp < 0 ? { k: 'stop', x: 'Ouvert depuis trop longtemps : à garder ' + m + ' mois, pas plus' } : rp <= BIENTOT && rp <= rf ? { k: 'alerte', x: 'À finir avant le ' + jj(perime) } :
+    rf <= 0 ? { k: 'alerte', x: 'Sans doute fini : regarde ce qu\'il reste' } : rf <= BIENTOT ? { k: 'alerte', x: 'Bientôt fini, dans ' + duree(rf) + ' environ' } : { k: 'ok', x: 'Encore ' + duree(s.reste) + ' environ' });
+}
+const mesSoins = () => SOINS.map(soinDe).filter(Boolean);
+const aSurveiller = () => mesSoins().filter(s => s.k === 'stop' || s.k === 'alerte');
+const soinsTxt = () => { const n = mesSoins().filter(s => s.o).length, a = aSurveiller().length; return a ? pl(a, 'produit à surveiller', 'produits à surveiller') : n ? pl(n, 'produit ouvert', 'produits ouverts') : 'Quand ils sont ouverts, quand les racheter'; };
+const versSoins = () => '<div class="rangs">' + rang('#soins', 'Mes produits de soin', soinsTxt()) + '</div>';
+const alerteSoins = () => aSurveiller().length ? versSoins() : '';
+function produitHTML(s) {
+  const b = s.b, n = BESOIN[b].n, cle = 'soin-' + b, lui = '<span class="sr">' + T(' : ' + n) + '</span>', durees = [...new Set([15, 30, 60, 90, 120, 180, 365, s.d])].sort((x, y) => x - y), retirer = '<button type="button" class="bt petit nu" id="so-r-' + b + '" data-act="soinretire" data-b="' + b + '">Retirer' + lui + '</button>';
+  return '<li class="it soin">' + dessin(b) + '<div class="ix"><h3 class="in" id="so-' + b + '">' + T(n) + '</h3>' + (s.mien ? '<p class="nom">' + T(piece(s.mien).n) + '</p>' : '') + (s.o ? '<p class="nom">' + T('Ouvert le ' + jj(s.o)) + '</p>' : '') + '<p class="etat ' + s.k + '">' + T(s.x) + '</p></div>' +
+    '<div class="sg"><button type="button" class="bt petit" id="so-a-' + b + '" data-act="' + (s.o ? 'soinfini' : 'soinouvre') + '" data-b="' + b + '">' + (s.o ? 'Il est fini' : T('J\'en ouvre un')) + lui + '</button>' + (s.k === 'ok' ? '' : '<a class="bt petit" href="#piece-' + esc(s.mien || b) + '">Racheter' + lui + '</a>') + (s.o ? '' : retirer) + '</div>' +
+    (s.o ? '<details class="plus" data-cle="' + cle + '"' + (ouverts.has(cle) ? ' open' : '') + '><summary>Modifier' + lui + BAS + '</summary><div class="sm"><label for="so-o-' + b + '">' + T('Ouvert le') + '</label><input class="champ" type="date" id="so-o-' + b + '" data-soin="o" data-b="' + b + '" value="' + s.o + '" max="' + auj() + '">' +
+      '<label for="so-d-' + b + '">' + T('Il me dure') + '</label><select class="champ" id="so-d-' + b + '" data-soin="d" data-b="' + b + '">' + durees.map(x => '<option value="' + x + '"' + (x === s.d ? ' selected' : '') + '>' + T(duree(x)) + '</option>').join('') + '</select>' +
+      '<label for="so-m-' + b + '">' + T('À garder une fois ouvert') + '</label><select class="champ" id="so-m-' + b + '" data-soin="m" data-b="' + b + '">' + GARDES.map(x => '<option value="' + x + '"' + (x === s.m ? ' selected' : '') + '>' + x + ' mois</option>').join('') + '</select>' +
+      retirer + '</div></details>'
+      : '') + '</li>';
+}
+function vueSoins() {
+  const rg = { stop: 0, alerte: 1, fini: 2, ok: 3 }, L = mesSoins().sort((a, b) => rg[a.k] - rg[b.k] || (a.reste || 0) - (b.reste || 0)), libres = SOINS.filter(b => !L.some(s => s.b === b));
+  return retourHTML(RETOURS.soins || { h: '#accueil', t: 'Tous les rayons' }) + '<h2 class="titre">Mes produits de soin</h2><p class="lede">' + T('Note le jour où tu ouvres un produit. La page te dit quand le racheter.') + '</p>' +
+    (libres.length ? '<label class="ajout"><span>' + T('J\'ouvre un produit aujourd\'hui') + '</span><select class="champ" id="so-plus"><option value="">Choisir un produit</option>' + libres.map(b => '<option value="' + b + '">' + T(BESOIN[b].n) + '</option>').join('') + '</select></label>' : '') +
+    (L.length ? '<ul class="its soins">' + L.map(produitHTML).join('') + '</ul>' : '') +
+    '<p class="note">' + T('Les durées sont des estimations. Quand un produit est fini, touche « Il est fini » : la page retient combien de temps il t\'a duré.') + '</p>' +
+    '<p class="note">' + T('Sur l\'emballage, le dessin d\'un pot ouvert dit combien de mois le garder : 12M veut dire 12 mois. S\'il sent mauvais ou change d\'aspect, jette-le avant.') + '</p>' +
+    '<p class="note">' + T('Ces dates restent privées : elles sont gardées ' + (M.mode === 'compte' ? 'dans ton compte' : 'sur cet appareil') + ', comme ta liste.') + '</p>';
+}
 
 /* ------------------------------------------------------------------ un modèle : tailles, suivi du prix, achat */
 const ouverts = new Set();
@@ -1044,11 +1087,11 @@ const CREDITS = [['Vintage Polo Ralph Lauren jacket, safari pockets', 'Vintage_P
   ['Polo Ralph Lauren Gun Patch Sweater', 'Polo_Ralph_Lauren_Gun_Patch_Sweater_(13973497074).jpg', 'Robert Sheie'], ['Polo Ralph Lauren, Sport Coat', 'Polo_Ralph_Lauren_-_Sport_Coat.jpg', 'Robert Sheie']];
 const creditsHTML = () => '<details class="carte replie bloc" id="credits"><summary>Crédits photos' + BAS + '</summary><p>' + T('Photos de Robert Sheie et Menswear Market (menswear-market.com), sous licence ') + dehors('https://creativecommons.org/licenses/by/2.0/', 'CC BY 2.0') + T('. Elles sont détourées et retouchées.') + '</p><ul class="lignes">' +
   CREDITS.map(([t, f, a]) => '<li><span>' + dehors('https://commons.wikimedia.org/wiki/File:' + f, T(t)) + '<small>' + T(a) + '</small></span></li>').join('') + '</ul></details>';
-const vuePlus = () => '<h2 class="titre">Plus</h2><div class="rangs">' + [['#tailles', 'Mes tailles et mon budget', 'Pour voir ce qui te va'], ['#pieces', 'Toutes les pièces', 'Par prix, par marque, dans ta taille ou en promo'], ['#reference', 'Idées de tenues', 'Et des routines de soin, des livres, des objets'],
+const vuePlus = () => '<h2 class="titre">Plus</h2><div class="rangs">' + [['#tailles', 'Mes tailles et mon budget', 'Pour voir ce qui te va'], ['#soins', 'Mes produits de soin', soinsTxt()], ['#pieces', 'Toutes les pièces', 'Par prix, par marque, dans ta taille ou en promo'], ['#reference', 'Idées de tenues', 'Et des routines de soin, des livres, des objets'],
   ['#guide', 'Le guide', 'Les marques, leurs histoires, les alternatives'], ['#lexique', 'Le lexique', C.marques.length + ' marques et ' + G.mots.length + ' mots expliqués'], ['#boutiques', 'Les boutiques', 'Les magasins, leur adresse et leur téléphone'], ['#partager', 'Partager la page', 'L\'adresse et le QR code']].map(x => rang(x[0], x[1], x[2])).join('') + '</div>' + creditsHTML();
 
 /* ------------------------------------------------------------------ affichage */
-const VUES = { rayon: vueRayon, sorte: vueSorte, plus: vuePlus, tenues: vueTenues, piece: vuePiece, pieces: vuePieces, liste: vueListe, tailles: vueTailles, lexique: vueLexique, boutiques: vueBoutiques, guide: vueGuide, rubrique: vueRubrique, partager: vuePartager, recherche: vueRecherche, inspirations: vueInspirations, look: vueLook, ordre: vueOrdre };
+const VUES = { rayon: vueRayon, sorte: vueSorte, plus: vuePlus, tenues: vueTenues, piece: vuePiece, pieces: vuePieces, liste: vueListe, tailles: vueTailles, lexique: vueLexique, boutiques: vueBoutiques, guide: vueGuide, rubrique: vueRubrique, partager: vuePartager, recherche: vueRecherche, inspirations: vueInspirations, look: vueLook, ordre: vueOrdre, soins: vueSoins };
 function route() {
   let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse illisible */ }
   if (TENUE[h]) return { vue: 'tenues', id: h };
@@ -1066,16 +1109,16 @@ function route() {
   if (/^inspirations/.test(h)) return { vue: 'inspirations' };
   if (h === 'lexique-mots') return { vue: 'lexique', id: 'mots' };
   if (h === 'marques' || h === 'lexique') return { vue: 'lexique', id: 'marques' };
-  return ['pieces', 'liste', 'tailles', 'guide', 'partager', 'plus', 'ordre'].includes(h) ? { vue: h } : { vue: 'recherche', q: '', type: '' };
+  return ['pieces', 'liste', 'tailles', 'guide', 'partager', 'plus', 'ordre', 'soins'].includes(h) ? { vue: h } : { vue: 'recherche', q: '', type: '' };
 }
 const memeRoute = (a, b) => !!a && !!b && a.vue === b.vue && (a.id || '') === (b.id || '') && (a.c || '') === (b.c || '') && (a.n || '') === (b.n || '') && (a.st || '') === (b.st || '');
 const hashDe = (r) => r.vue === 'recherche' ? hashCherche(Q.q, Q.type) : '#' + (r.vue === 'tenues' ? r.id : r.vue === 'piece' ? 'piece-' + r.id + '-' + r.c : r.vue === 'sorte' ? hSorte(r.id, r.st).slice(1) : r.vue === 'rayon' ? 'rayon-' + r.id : r.vue === 'rubrique' ? 'guide-' + r.id : r.vue === 'look' ? 'inspirations-' + r.id : r.vue === 'lexique' && r.id === 'mots' ? 'lexique-mots' : r.vue);
 const cleH = (r) => r.vue === 'recherche' ? '#recherche' : hashDe(r);
-const nomDe = (r) => r.vue === 'tenues' ? TENUE[r.id].t : r.vue === 'rubrique' ? RUB[r.id].t : r.vue === 'look' ? LOOK[r.id].t : r.vue === 'rayon' ? RAYON[r.id].n : r.vue === 'sorte' ? BESOIN[r.id].n : r.vue === 'recherche' ? (enAdresse(Q.q) ? 'Recherche' : 'Tous les rayons') : { pieces: 'Toutes les pièces', liste: 'Ma liste', tailles: 'Mes tailles', lexique: 'Lexique', boutiques: 'Boutiques', guide: 'Le guide', partager: 'Partager', inspirations: 'Inspirations', plus: 'Plus', ordre: 'Dans quel ordre ?' }[r.vue];
+const nomDe = (r) => r.vue === 'tenues' ? TENUE[r.id].t : r.vue === 'rubrique' ? RUB[r.id].t : r.vue === 'look' ? LOOK[r.id].t : r.vue === 'rayon' ? RAYON[r.id].n : r.vue === 'sorte' ? BESOIN[r.id].n : r.vue === 'recherche' ? (enAdresse(Q.q) ? 'Recherche' : 'Tous les rayons') : { pieces: 'Toutes les pièces', liste: 'Ma liste', tailles: 'Mes tailles', lexique: 'Lexique', boutiques: 'Boutiques', guide: 'Le guide', partager: 'Partager', inspirations: 'Inspirations', plus: 'Plus', ordre: 'Dans quel ordre ?', soins: 'Mes produits de soin' }[r.vue];
 // à quelle profondeur est une vue : en remontant, on retrouve la liste où on l'avait laissée
-const FOND = { recherche: 0, liste: 0, plus: 0, rayon: 1, pieces: 1, tenues: 1, guide: 1, lexique: 1, boutiques: 1, partager: 1, tailles: 1, inspirations: 0, look: 2, rubrique: 2, ordre: 2, sorte: 3, piece: 4 };
+const FOND = { recherche: 0, liste: 0, plus: 0, rayon: 1, pieces: 1, tenues: 1, guide: 1, lexique: 1, boutiques: 1, partager: 1, tailles: 1, inspirations: 0, look: 2, rubrique: 2, ordre: 2, soins: 2, sorte: 3, piece: 4 };
 // l'entrée du menu à marquer ; une pièce suit la page d'où l'on vient
-const MENU = { recherche: 'accueil', rayon: 'accueil', ordre: 'accueil', pieces: 'accueil', liste: 'liste', inspirations: 'inspirations', look: 'inspirations' };
+const MENU = { recherche: 'accueil', rayon: 'accueil', ordre: 'accueil', soins: 'accueil', pieces: 'accueil', liste: 'liste', inspirations: 'inspirations', look: 'inspirations' };
 let derniere = null, aRefaire = false, menuDe = 'accueil';
 const HAUTEURS = {}; // où l'on en était dans chaque liste, pour y revenir depuis une pièce
 const saisie = () => { const a = document.activeElement; return !!a && ($('#vue').contains(a) || $('#reglages').contains(a)) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
@@ -1099,9 +1142,9 @@ function rendre() {
   } else if (r.vue === 'sorte' && X && X.h === hashDe(r)) { menuDe = X.menu; Object.assign(RETOURS, X.avant); }
   else if (!['look', 'sorte', 'piece'].includes(r.vue)) RETOURS.look = null;
   // le guide des soins revient au rayon d'où l'on vient, même après avoir ouvert un produit
-  if (r.vue === 'ordre' && d && !['ordre', 'sorte', 'piece'].includes(d.vue)) RETOURS.ordre = d.vue === 'rayon' ? { h: hashDe(d), t: nomDe(d) } : null;
+  if ((r.vue === 'ordre' || r.vue === 'soins') && d && ![r.vue, 'sorte', 'piece'].includes(d.vue)) RETOURS[r.vue] = d.vue === 'rayon' || d.vue === 'plus' ? { h: hashDe(d), t: nomDe(d) } : null;
   if (r.vue === 'sorte') RETOURS.piece = { h: hashDe(r), t: nomDe(r) };
-  else if (['rayon', 'tenues', 'pieces', 'liste', 'rubrique', 'recherche', 'look', 'ordre'].includes(r.vue)) { RETOURS.sorte = RETOURS.piece = { h: hashDe(r), t: nomDe(r) }; menuDe = MENU[r.vue] || 'plus'; }
+  else if (['rayon', 'tenues', 'pieces', 'liste', 'rubrique', 'recherche', 'look', 'ordre', 'soins'].includes(r.vue)) { RETOURS.sorte = RETOURS.piece = { h: hashDe(r), t: nomDe(r) }; menuDe = MENU[r.vue] || 'plus'; }
   if (r.vue === 'recherche') F.baisse = false; // choisi depuis l'accueil : « Toutes les pièces » les remontre toutes
   const actuelle = r.vue === 'sorte' || r.vue === 'piece' ? menuDe : MENU[r.vue] || 'plus';
   document.querySelectorAll('.rubriques a').forEach(x => { if (x.dataset.menu === actuelle) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
@@ -1178,6 +1221,9 @@ const GESTES = {
   essai: (d) => { $('#q-tout').value = d.q; majRecherche(d.q); },
   sorte: (d) => { Q.type = d.v; $('#zone-q').innerHTML = resultatsHTML(); noterRecherche(); const el = document.getElementById('qt-' + (d.v || 'tout')); if (el) el.focus({ preventScroll: true }); },
   toutvoir: (d) => { Q.tout[d.v] = true; $('#zone-q').innerHTML = resultatsHTML(); },
+  soinouvre: (d) => { changer({ soins: { [d.b]: { o: auj() } } }); annoncer('Ouvert aujourd\'hui'); },
+  soinfini: (d) => { const s = soinDe(d.b), n = joursDepuis(s.o); changer({ soins: { [d.b]: { o: null, d: n >= 7 ? n : s.d, j: n >= 7 } } }); annoncer(n >= 7 ? 'Fini. Il a duré ' + duree(n) : 'Fini'); },
+  soinretire: (d, el) => { if (!sur2(el, 'Toucher encore pour retirer')) return; changer({ soins: { [d.b]: null } }); annoncer('Retiré de tes produits'); },
   style: (d) => defiler(document.getElementById('st-' + d.k)),
   lettre: (d) => {
     const el = document.getElementById('m-' + d.l);
@@ -1231,7 +1277,7 @@ const GESTES = {
   raz: (d, el) => {
     if (!sur2(el, 'Toucher encore pour tout effacer (liste, choix, achats)')) return;
     const n = (k) => nul(Object.keys(ETAT[k]));
-    changer({ garde: n('garde'), choix: n('choix'), etat: n('etat'), paye: n('paye'), opt: n('opt'), tenues: n('tenues'), budget: null, niveau: '' });
+    changer({ garde: n('garde'), choix: n('choix'), etat: n('etat'), paye: n('paye'), opt: n('opt'), tenues: n('tenues'), soins: n('soins'), budget: null, niveau: '' });
     annoncer('Liste et achats remis à zéro. Tes tailles et tes prix suivis sont gardés.');
   },
   installer: async () => {
@@ -1257,6 +1303,8 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.id === 's-budget') { const k = el.value, id = el.dataset.id; if (k) { el.blur(); toutPasser(id, k); const s = $('#s-budget'); if (s) s.focus({ preventScroll: true }); } }
+  else if (el.id === 'so-plus') { const b = el.value; if (b) { el.blur(); changer({ soins: { [b]: { o: auj() } } }); annoncer(BESOIN[b].n + ' : ouvert aujourd\'hui'); } }
+  else if (el.dataset.soin) { const k = el.dataset.soin, v = k === 'o' ? el.value : Number(el.value); if (k !== 'o' || (estIso(v) && v <= auj() && v > '2000')) { changer({ soins: { [el.dataset.b]: { [k]: v } } }); } else rendre(); }
   else if (el.dataset.taille) { if (el.value) GESTES.taille({ g: el.dataset.taille, v: el.value }); }
   else if (el.dataset.trois) { SAISIE = true; changer({ tailles: { [el.dataset.trois]: el.value ? [/^[\d.]+$/.test(el.value) ? Number(el.value) : el.value] : null } }); }
   else if ('niveau' in el.dataset) changer({ niveau: el.value });

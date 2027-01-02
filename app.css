@@ -663,3 +663,12 @@ html, body { overflow-x: clip; } /* sur ordinateur, la bande de l’accueil comp
 /* dans quel ordre mettre les soins : des étapes numérotées */
 .ordre { margin: 0; padding: 0; list-style: none; } .ordre li + li { border-top: 1px solid var(--trait); } .routines { justify-content: center; margin: 18px 0; } .ordre .choixc { padding-inline: 0; border-radius: 0; background: none; } .ordre .choixc > span { flex: 1; min-width: 0; } .ordre .choixc small { display: block; margin-top: 2px; line-height: 1.35; } .ordre .num { flex: none; width: 1.1em; font: 600 22px var(--titres); font-style: normal; } .ordre .des { flex: none; width: 52px; height: 52px; }
 .titre + .rangs { margin-bottom: 14px; }
+
+/* mes produits de soin */
+.rangs + .rangs { margin-top: -4px; } #vue > .rangs + .rangs { margin-bottom: 14px; }
+.ajout { display: block; max-width: 560px; margin: 18px auto 8px; } .ajout span { display: block; margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+.soins { max-width: 720px; margin-inline: auto; } .soin:first-child { border-top: 0; } .soin { grid-template-columns: 72px minmax(0, 1fr); padding: 18px 0 14px; } .soin .des { width: 72px; height: 72px; } .soin h3.in { margin: 0; font-size: 19px; }
+.soin .etat { margin-top: 4px; font-weight: 600; } .soin .etat.ok, .soin .etat.fini { color: var(--texte2); font-weight: 400; }
+.soin .sg, .soin details.plus { grid-column: 1 / -1; } .soin .sg { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.soin .sm { display: grid; gap: 6px; max-width: 360px; padding-bottom: 8px; } .soin .sm label { margin-top: 8px; font-size: 16px; } .soin .sm .bt { justify-self: start; margin-top: 10px; }
+.soins ~ .note, .ajout ~ .note { max-width: 720px; margin-inline: auto; }
